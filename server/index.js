@@ -303,9 +303,10 @@ app.post('/api/setup', wrap(async (req, res) => {
     await trx('memberships').insert({ user_id: userId, dept_id: deptId, role: 'admin' });
     await trx('member_roles').insert({ user_id: userId, dept_id: deptId, role_id: (await trx('roles').where({ key: 'admin' }).first()).id, added_at: now() });
     // RM-50.2: the first-run sample is the sample policy, on the Policy template
-    if (b.sample) { const SP = require('./samples'); await createDoc(trx, { userId, deptId, title: SP.TITLE.policy, type: 'policy', visibility: 'all', content: SP.sampleFor('policy') }); }
+    if (b.sample === true) { const SP = require('./samples'); await createDoc(trx, { userId, deptId, title: SP.TITLE.policy, type: 'policy', visibility: 'all', content: SP.sampleFor('policy') }); }
+    else if (b.sample && b.sample.content) await createDoc(trx, { userId, deptId, title: str(b.sample.title) || 'Sample document', type: ['sop', 'policy', 'training', 'reference', 'other'].includes(b.sample.type) ? b.sample.type : 'other', visibility: 'all', content: b.sample.content });
   });
-  if (b.sample) { const d = await db('docs').where({ type: 'policy' }).orderBy('id', 'desc').first(); if (d) await db('docs').where({ id: d.id }).update({ header: JSON.stringify({ ...D.J(d.header, {}), policy: true, cover: false, toc: false }) }); }
+  if (b.sample === true) { const d = await db('docs').where({ type: 'policy' }).orderBy('id', 'desc').first(); if (d) await db('docs').where({ id: d.id }).update({ header: JSON.stringify({ ...D.J(d.header, {}), policy: true, cover: false, toc: false }) }); }
   // RM-49.3: the organization's name, then the rest of first-run setup in PACT
   if (str(b.org_name, 120)) await require('./cfg').save({ org_name: str(b.org_name, 120) });
   await N.putSetting('first_run', { done: false, at: now() });
