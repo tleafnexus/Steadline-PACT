@@ -138,3 +138,40 @@ test('amendments: tagged to articles, permanent, corrected like articles; a new 
   assert.equal((await A('GET', `/api/docs/${nu.body.id}`)).body.agreement.replaces.id, id);
   assert.ok(!(await A('GET', '/api/agreements')).body.agreements.some(a => a.id === id), 'off the Agreements page, still reachable');
 });
+
+test('RM-54: one MOU in many places, adding sections and articles', async () => {
+  const mdc = (await A('GET', '/api/unions')).body[0].id;
+  const aid = (await A('POST', '/api/agreements', { dept_id: hr, title: 'Places CBA', union_id: mdc, content: V1() })).body.id;
+  const c = (await A('GET', `/api/docs/${aid}`)).body.content, art = n => c.secs.find(s => s.num === n), par = n => text(c, n);
+  const url = `/api/agreements/${aid}/amendments`;
+  const T = 'The parties agree:\n\n1. Section 2.1 is amended: the workweek is 36 hours.\n\n2. Article 3 is amended: boards may be electronic.\n\n3. A new Section 2.3 is added: shift trades need a supervisor.\n\n4. A new Article 4, Remote Work, is added.\n\nSigned March 2026.';
+  const adds = [{ id: 'sec23ab', kind: 'section', num: '2.3', title: 'Shift trades', after: par('2.2').id }, { id: 'art4abcd', kind: 'article', num: '4', title: 'Remote Work', after: art('3').id }];
+  // places must be real; additions need a place and a name
+  assert.equal((await A('POST', url, { title: 'MOU X', signed_on: '2026-03-01', text: T, at: ['nowhere'] })).status, 400);
+  assert.equal((await A('POST', url, { title: 'MOU X', signed_on: '2026-03-01', text: T, adds: [{ id: 'zzzzzz', kind: 'section', num: '9', after: 'nope' }] })).status, 400);
+  assert.equal((await A('POST', url, { title: 'MOU X', signed_on: '2026-03-01', text: T, adds: [{ id: 'zzzzzz', kind: 'section', after: art('1').id }] })).status, 400);
+  assert.equal((await A('POST', url, { title: 'MOU X', signed_on: '2026-03-01', text: T })).status, 400, 'it has to apply somewhere');
+  const m = await A('POST', url, { title: 'MOU 2026-03', kind: 'MOU', signed_on: '2026-03-01', text: T, adds, at: [null, par('2.1').id, art('3').id, 'sec23ab', 'art4abcd', null] });
+  assert.equal(m.status, 200, JSON.stringify(m.body));
+  let am = (await A('GET', `/api/docs/${aid}`)).body.agreement.amendments.find(x => x.id === m.body.id);
+  assert.deepEqual(am.articles, [art('2').id, art('3').id], 'tagged on each article it touches, once');
+  assert.deepEqual(am.paras.map(p => p.at || null), [null, par('2.1').id, art('3').id, 'sec23ab', 'art4abcd', null]);
+  assert.deepEqual(am.adds.map(n => [n.kind, n.num, n.title]), [['section', '2.3', 'Shift trades'], ['article', '4', 'Remote Work']]);
+  // moving a part, and correcting its text, in one edit
+  const e = await A('PUT', `${url}/${m.body.id}`, { page: 3, paras: [{ id: am.paras[2].id, at: par('3.1').id, text: '2. Article 3 is amended: boards may be electronic or paper.' }] });
+  assert.equal(e.status, 200); assert.equal(e.body.corrected, 1);
+  am = (await A('GET', `/api/docs/${aid}`)).body.agreement.amendments.find(x => x.id === m.body.id);
+  assert.equal(am.paras[2].at, par('3.1').id); assert.match(am.paras[2].text, /or paper/); assert.equal(am.adds.length, 2, 'additions kept');
+  // taking away an addition its parts still point at is refused; with the parts moved, it goes
+  assert.equal((await A('PUT', `${url}/${m.body.id}`, { adds: [adds[0]] })).status, 400);
+  assert.equal((await A('PUT', `${url}/${m.body.id}`, { adds: [adds[0]], paras: [{ id: am.paras[4].id, at: null }] })).status, 200);
+  am = (await A('GET', `/api/docs/${aid}`)).body.agreement.amendments.find(x => x.id === m.body.id);
+  assert.deepEqual(am.articles, [art('2').id, art('3').id]); assert.equal(am.adds.length, 1);
+  // an older-style amendment (whole articles, no places) still works as before
+  const old = await A('POST', url, { title: 'Side letter 1', kind: 'Side letter', signed_on: '2026-01-01', articles: [art('1').id], text: 'Applies to all of Article 1.' });
+  assert.equal(old.status, 200);
+  const o = (await A('GET', `/api/docs/${aid}`)).body.agreement.amendments.find(x => x.id === old.body.id);
+  assert.deepEqual(o.articles, [art('1').id]); assert.deepEqual(o.adds, []); assert.ok(!o.paras[0].at);
+  assert.equal((await A('PUT', `${url}/${old.body.id}`, { title: 'Side letter 1A' })).status, 200, 'editing keeps its articles');
+  assert.deepEqual((await A('GET', `/api/docs/${aid}`)).body.agreement.amendments.find(x => x.id === old.body.id).articles, [art('1').id]);
+});

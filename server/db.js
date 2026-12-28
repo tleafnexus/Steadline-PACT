@@ -769,6 +769,12 @@ const migrations = [
     }
   },
 
+
+  // RM-54: an amendment can add articles or sections (agr_amendments.adds); its paragraphs say where they apply
+  async function amendAdds(k) {
+    if (!(await k.schema.hasColumn('agr_amendments', 'adds'))) await k.schema.alterTable('agr_amendments', t => { t.text('adds').nullable(); });
+  },
+
 ];
 
 // The date an imported, already-approved SOP took effect: its newest subsection approval date.
