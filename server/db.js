@@ -756,6 +756,19 @@ const migrations = [
     if (m) await k('settings').insert({ key: 'legacy_logo', value: JSON.stringify(m[1]), updated_at: new Date().toISOString() });
   },
 
+
+  // RM-53: "Decide read-access requests" split out of People and access. Every role that had People
+  // and access gets it too, so nobody can do less than before. Permissions of their own: a person (in
+  // one department) or a group (as its role in a department) can hold a role made just for them,
+  // marked with for_user_id or for_group_id and kept out of role lists.
+  async function ownPerms(k) {
+    if (!(await k.schema.hasColumn('roles', 'for_user_id'))) await k.schema.alterTable('roles', t => { t.integer('for_user_id').nullable(); t.integer('for_group_id').nullable(); });
+    for (const r of await k('roles').select('id', 'perms')) {
+      let p = []; try { p = JSON.parse(r.perms || '[]'); } catch (e) { p = []; }
+      if (p.includes('people') && !p.includes('requests')) { p.splice(p.indexOf('people') + 1, 0, 'requests'); await k('roles').where({ id: r.id }).update({ perms: JSON.stringify(p) }); }
+    }
+  },
+
 ];
 
 // The date an imported, already-approved SOP took effect: its newest subsection approval date.

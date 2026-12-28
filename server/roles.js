@@ -14,7 +14,8 @@ module.exports = function mount(app, H) {
   const { wrap, need, fail, str, now, audit } = H;
 
   // Roles that can be used in a department: the built-in ones, county-wide ones and its own.
-  const usableIn = (r, deptId) => r.builtin || r.dept_id === null || r.dept_id === deptId;
+  const isOwn = r => !!(r.for_user_id || r.for_group_id); // RM-53: a role made for one person or group
+  const usableIn = (r, deptId) => !isOwn(r) && (r.builtin || r.dept_id === null || r.dept_id === deptId);
   async function roleFor(idOrKey, deptId) {
     const R = await roleMap();
     const r = typeof idOrKey === 'string' && !/^\d+$/.test(idOrKey) ? [...R.values()].find(x => x.key === idOrKey) : R.get(Number(idOrKey));
@@ -23,6 +24,7 @@ module.exports = function mount(app, H) {
   }
   H.roleFor = roleFor;
   H.roleWords = roleWords;
+  H.isOwnRole = isOwn;
   // Safeguard: nobody gives, takes away, creates or edits a role with a permission they don't hold.
   const beyond = (mine, role) => [...role.set].filter(p => !mine.has(p));
   function within(req, mine, role, verb) {
@@ -42,39 +44,63 @@ module.exports = function mount(app, H) {
 
   // One person's roles in one department: the whole set (an empty set removes them from it).
   // Used for one person, in bulk, by bulk add and at setup. Returns true if anything changed.
+  // RM-53: opts.own sets the permissions they hold of their own there (a role made just for them);
+  // left out, those stay as they are, unless the person is removed from the department.
+  const ownOf = (R, userId, deptId) => [...R.values()].find(r => r.for_user_id === userId && r.dept_id === deptId) || null;
+  const plabel = k => (PERMS.find(p => p.key === k) || { label: k }).label;
   async function setRoles(req, deptId, userId, roleIds, opts = {}) {
     const R = await roleMap();
-    const want = [...new Set(roleIds.map(Number))];
+    const own = ownOf(R, userId, deptId);
+    const want = [...new Set(roleIds.map(Number))].filter(id => !own || id !== own.id);
     for (const id of want) await roleFor(id, deptId);
-    const had = (await db('member_roles').where({ user_id: userId, dept_id: deptId })).map(r => r.role_id);
+    const had = (await db('member_roles').where({ user_id: userId, dept_id: deptId })).map(r => r.role_id).filter(id => !own || id !== own.id);
+    const ownBefore = own ? [...own.set] : [];
+    const ownAfter = opts.own !== undefined ? clean(opts.own) : (want.length ? ownBefore : []);
     const add = want.filter(id => !had.includes(id)), drop = had.filter(id => !want.includes(id));
-    if (!add.length && !drop.length && !opts.always) return false;
+    const oAdd = ownAfter.filter(p => !ownBefore.includes(p)), oGone = ownBefore.filter(p => !ownAfter.includes(p));
+    if (!add.length && !drop.length && !oAdd.length && !oGone.length && !opts.always) return false;
     if (!opts.system) {
-      if (!req.user.is_admin && userId === req.user.id) fail(400, 'You can’t change your own roles. Ask someone else with People and access.');
+      if (!req.user.is_admin && userId === req.user.id) fail(400, 'You can’t change your own roles or permissions. Ask someone else with People and access.');
       const mine = deptPerms(await makeCtx(req.user, { noDelegation: true }), deptId);
       for (const id of add) within(req, mine, R.get(id), 'give');
       for (const id of drop) within(req, mine, R.get(id), 'take away');
+      const over = [...oAdd, ...oGone].filter(p => !mine.has(p));
+      if (!req.user.is_admin && over.length) fail(403, `You can’t give or take away permissions you don’t have yourself: ${over.map(k => plabel(k).toLowerCase()).join('; ')}.`);
       // every department keeps at least one person with People and access
-      if (drop.some(id => R.get(id).set.has('people')) && !want.some(id => R.get(id).set.has('people'))) {
+      const holds = (ids, ownSet) => ids.some(id => R.get(id).set.has('people')) || ownSet.includes('people');
+      if (holds(had, ownBefore) && !holds(want, ownAfter)) {
         const left = await peopleKeepers(deptId, r => r.user_id === userId);
         if (!left.length) fail(409, 'This is the last person in the department with People and access. Give that to someone else first.');
       }
     }
+    let ownId = own ? own.id : null;
     await db.transaction(async trx => {
       if (drop.length) await trx('member_roles').where({ user_id: userId, dept_id: deptId }).whereIn('role_id', drop).del();
       for (const id of add) await trx('member_roles').insert({ user_id: userId, dept_id: deptId, role_id: id, added_by: req.user ? req.user.id : null, added_at: now() });
+      if (own && !ownAfter.length) { await trx('member_roles').where({ role_id: own.id }).del(); await trx('roles').where({ id: own.id }).del(); ownId = null; }
+      else if (own && (oAdd.length || oGone.length)) await trx('roles').where({ id: own.id }).update({ perms: JSON.stringify(ownAfter), updated_at: now() });
+      else if (!own && ownAfter.length) {
+        [ownId] = (await trx('roles').insert({ name: 'Own permissions', description: 'Permissions given to this person directly, not through a role.', perms: JSON.stringify(ownAfter), dept_id: deptId, builtin: false, for_user_id: userId, created_by: req.user ? req.user.id : null, created_at: now() }).returning('id')).map(r => r.id ?? r);
+        await trx('member_roles').insert({ user_id: userId, dept_id: deptId, role_id: ownId, added_by: req.user ? req.user.id : null, added_at: now() });
+      }
       // memberships stays as "in the department", with a one-word summary for older reads
       await trx('memberships').where({ user_id: userId, dept_id: deptId }).del();
-      if (want.length) { const set = new Set(); want.forEach(id => R.get(id).set.forEach(p => set.add(p))); await trx('memberships').insert({ user_id: userId, dept_id: deptId, role: summary(set) }); }
+      if (want.length || ownAfter.length) { const set = new Set(ownAfter); want.forEach(id => R.get(id).set.forEach(p => set.add(p))); await trx('memberships').insert({ user_id: userId, dept_id: deptId, role: summary(set) }); }
     });
-    if (!had.length && want.length) await H.unflagPerson(userId, null, deptId);
-    if (had.length && !want.length && !opts.system) await H.flagPerson(req, userId, null, deptId);
+    if (oAdd.length || oGone.length || (own && !ownId)) rolesChanged();
+    const inBefore = had.length || ownBefore.length, inAfter = want.length || ownAfter.length;
+    if (!inBefore && inAfter) await H.unflagPerson(userId, null, deptId);
+    if (inBefore && !inAfter && !opts.system) await H.flagPerson(req, userId, null, deptId);
     if (opts.system) return true;
     const u = await db('users').where({ id: userId }).first(), dp = await db('departments').where({ id: deptId }).first();
-    const names = ids => ids.map(id => R.get(id).name);
-    await audit(req, deptId, 'role.change', u ? u.username : `user:${userId}`, { roles: names(want), added: add.length ? names(add) : undefined, removed: drop.length ? names(drop) : undefined, bulk: req.bulk || undefined, role: want.length ? undefined : 'none' });
-    const title = !want.length ? `You were removed from ${dp.code}` : want.length === 1 && !opts.multi ? `Your role in ${dp.code} is now ${R.get(want[0]).name.toLowerCase()}` : `Your roles in ${dp.code} are now ${names(want).join(', ')}`;
-    await N.notify(userId, { cat: 'access', kind: 'role.changed', actor: req.user.id, link: '#home', title, body: add.length || drop.length ? [add.length ? `Added: ${names(add).join(', ')}.` : '', drop.length ? `Removed: ${names(drop).join(', ')}.` : ''].filter(Boolean).join(' ') : null });
+    const names = ids => ids.map(id => R.get(id).name), shorts = L => L.map(k => (PERMS.find(p => p.key === k) || {}).short || k);
+    await audit(req, deptId, 'role.change', u ? u.username : `user:${userId}`, { roles: names(want), added: add.length ? names(add) : undefined, removed: drop.length ? names(drop) : undefined,
+      own: oAdd.length || oGone.length ? ownAfter : undefined, bulk: req.bulk || undefined, role: inAfter ? undefined : 'none' });
+    const title = !inAfter ? `You were removed from ${dp.code}` : !add.length && !drop.length ? `Your permissions in ${dp.code} changed`
+      : want.length === 1 && !opts.multi && !ownAfter.length ? `Your role in ${dp.code} is now ${R.get(want[0]).name.toLowerCase()}` : `Your roles in ${dp.code} are now ${names(want).join(', ') || 'none'}`;
+    const body = [add.length ? `Added: ${names(add).join(', ')}.` : '', drop.length ? `Removed: ${names(drop).join(', ')}.` : '',
+      oAdd.length ? `You can now also: ${oAdd.map(k => plabel(k).toLowerCase()).join('; ')}.` : '', oGone.length ? `You can no longer: ${oGone.map(k => plabel(k).toLowerCase()).join('; ')}.` : ''].filter(Boolean).join(' ');
+    await N.notify(userId, { cat: 'access', kind: 'role.changed', actor: req.user.id, link: '#home', title, body: body || null });
     return true;
   }
   H.setRoles = setRoles;
@@ -83,7 +109,7 @@ module.exports = function mount(app, H) {
   async function rolesOut(req, deptId) {
     const R = await roleMap();
     const mine = deptId ? deptPerms(await makeCtx(req.user, { noDelegation: true }), deptId) : null;
-    const list = [...R.values()].filter(r => (deptId ? usableIn(r, deptId) : r.builtin || r.dept_id === null));
+    const list = [...R.values()].filter(r => !isOwn(r) && (deptId ? usableIn(r, deptId) : r.builtin || r.dept_id === null));
     const holders = {};
     if (deptId) {
       (await db('member_roles').join('users', 'users.id', 'member_roles.user_id').where({ 'member_roles.dept_id': deptId }).select('member_roles.role_id', 'users.id', 'users.name', 'users.active'))
@@ -142,7 +168,7 @@ module.exports = function mount(app, H) {
     const o = checkRole(req.body);
     if (mine) within(req, mine, { name: o.name, set: new Set(o.perms) }, 'create');
     const R = await roleMap();
-    if ([...R.values()].some(r => r.name.toLowerCase() === o.name.toLowerCase() && (r.builtin || r.dept_id === deptId || r.dept_id === null || deptId === null))) fail(409, 'There’s already a role with that name.');
+    if ([...R.values()].some(r => !isOwn(r) && r.name.toLowerCase() === o.name.toLowerCase() && (r.builtin || r.dept_id === deptId || r.dept_id === null || deptId === null))) fail(409, 'There’s already a role with that name.');
     const [id] = (await db('roles').insert({ ...o, perms: JSON.stringify(o.perms), dept_id: deptId, builtin: false, created_by: req.user.id, created_at: now() }).returning('id')).map(r => r.id ?? r);
     rolesChanged();
     await audit(req, deptId, 'role.create', `role:${id}`, { name: o.name, perms: o.perms, county: deptId ? undefined : true });
@@ -160,11 +186,12 @@ module.exports = function mount(app, H) {
     const R = await roleMap(), r = R.get(Number(req.params.rid));
     if (!r) fail(404, 'Role not found.');
     if (r.builtin) fail(400, 'Built-in roles can’t be changed. Make a new role instead.');
+    if (isOwn(r)) fail(400, 'Change these permissions from the person’s or group’s page.');
     const mine = await mayEditRoles(req, r.dept_id);
     if (mine) within(req, mine, r, 'change');
     const o = checkRole({ name: req.body.name ?? r.name, description: req.body.description ?? r.description, perms: req.body.perms ?? [...r.set] });
     if (mine) within(req, mine, { name: o.name, set: new Set(o.perms) }, 'change a role to');
-    if ([...R.values()].some(x => x.id !== r.id && x.name.toLowerCase() === o.name.toLowerCase() && (x.builtin || x.dept_id === r.dept_id || x.dept_id === null || r.dept_id === null))) fail(409, 'There’s already a role with that name.');
+    if ([...R.values()].some(x => x.id !== r.id && !isOwn(x) && x.name.toLowerCase() === o.name.toLowerCase() && (x.builtin || x.dept_id === r.dept_id || x.dept_id === null || r.dept_id === null))) fail(409, 'There’s already a role with that name.');
     const before = [...r.set], gone = before.filter(p => !o.perms.includes(p)), added = o.perms.filter(p => !before.includes(p));
     const h = await holdersOf(r.id);
     const count = h.people.length + h.groups.length + h.docs.length;
@@ -197,6 +224,7 @@ module.exports = function mount(app, H) {
     const r = (await roleMap()).get(Number(req.params.rid));
     if (!r) fail(404, 'Role not found.');
     if (r.builtin) fail(400, 'Built-in roles can’t be deleted.');
+    if (isOwn(r)) fail(400, 'Change these permissions from the person’s or group’s page.');
     await mayEditRoles(req, r.dept_id);
     const h = await holdersOf(r.id);
     if (h.people.length + h.groups.length + h.docs.length) fail(409, 'Someone still holds this role. Take it away from them first.');
@@ -211,7 +239,7 @@ module.exports = function mount(app, H) {
     await H.mustAdmin(req, deptId);
     if (!(await db('users').where({ id: userId }).first())) fail(404, 'Person not found.');
     const ids = (Array.isArray(req.body.role_ids) ? req.body.role_ids : []).map(Number).filter(Boolean);
-    const changed = await setRoles(req, deptId, userId, ids, { multi: true });
+    const changed = await setRoles(req, deptId, userId, ids, { multi: true, own: Array.isArray(req.body.perms) ? req.body.perms : undefined });
     res.json({ ok: true, changed });
   }));
 };

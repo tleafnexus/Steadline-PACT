@@ -10,7 +10,9 @@ who: people, settings, header, delete, site-admin
 ## People and access
 
 - **People and roles:** a list you can search by name, username or email, and filter by department, role, status or "name needs checking". Each row sums up what the person holds on one line. Click a name to open their page: profile, roles by department (Viewer, Editor, Approver, Access manager, Department admin, or your own roles; roles that come from a group are marked and change only through the group), other access, recent activity, and, for site admins, account actions such as resetting a password. **Add a person** and **Bulk add** open short forms. Tick several people and a bar appears at the bottom to set or add a role, or add them to a group, all at once.
-- **Groups:** give a group (like "Shift supervisors") a role, and every member has it.
+- **Groups:** give a group (like "Shift supervisors") a role, and every member has it. Or choose **Permissions of its own…** to tick exactly what its members can do in that department.
+- **Permissions of their own:** when no role fits one person, open their roles in a department and tick permissions under **Permissions of their own**. They're added to whatever their roles allow. You can give or take away only permissions you have yourself.
+- **Decide read-access requests** is a permission of its own, apart from People and access. Give it (in a role, to a group or to one person) to people who should approve read requests but not add people or change roles, such as supervisors.
 - **Access requests** and **Read access:** approve someone outside the department to read its documents, with an end date.
 - **Who has access:** pick a person to see everything they hold, or a document to see who can read, edit or approve it and why. **Download CSV** for audits.
 - **View as…** shows PACT exactly as someone sees it, read-only, to help them ("I can't see 3.16").

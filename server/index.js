@@ -1905,12 +1905,12 @@ async function adminDepts(req) {
   return deptsWith(await makeCtx(req.user, { noDelegation: true }), 'people');
 }
 // Departments where this person may decide read-access requests and manage read access:
-// People and access, or the permission the department's setting names (Approve and publish by default).
+// People and access, Decide read-access requests (RM-53), or the permission the department's setting names (Approve and publish by default).
 async function grantDepts(req) {
   need(req);
   const depts = await db('departments').select('id', 'grant_role');
   const ctx = await makeCtx(req.user, { noDelegation: true });
-  return depts.filter(d => can(ctx, d.id, 'people') || can(ctx, d.id, N.GRANT_PERM[d.grant_role || 'approver'])).map(d => d.id);
+  return depts.filter(d => can(ctx, d.id, 'people') || can(ctx, d.id, 'requests') || can(ctx, d.id, N.GRANT_PERM[d.grant_role || 'approver'])).map(d => d.id);
 }
 async function mustGrant(req, deptId) {
   if (!(await grantDepts(req)).includes(Number(deptId))) fail(403, 'You can’t decide read access for that department.');
@@ -1983,12 +1983,16 @@ app.get('/api/admin/users', wrap(async (req, res) => {
   // RM-52: the groups each person is in, and the department roles those groups give them
   const gm = await db('group_members').join('pact_groups', 'pact_groups.id', 'group_members.group_id').select('group_members.user_id', 'pact_groups.id', 'pact_groups.name', 'pact_groups.dept_id');
   const gr = await db('group_roles').select('group_id', 'dept_id', 'role_id');
+  // RM-53: permissions people and groups hold of their own (roles made just for them)
+  const ownR = await db('roles').where(q => q.whereNotNull('for_user_id').orWhereNotNull('for_group_id')).select('id', 'for_user_id', 'for_group_id', 'dept_id', 'perms');
+  const ownP = r => { try { return JSON.parse(r.perms || '[]'); } catch (e) { return []; } };
   // roles: a one-word summary per department; role_ids: every role they hold there (RM-23.4)
   res.json(users.map(u => { const mine = gm.filter(g => g.user_id === u.id);
     return { ...u, is_admin: !!u.is_admin, active: !!u.active, roles: Object.fromEntries(mem.filter(m => m.user_id === u.id).map(m => [m.dept_id, m.role])),
       role_ids: mr.filter(m => m.user_id === u.id).reduce((o, m) => { (o[m.dept_id] = o[m.dept_id] || []).push(m.role_id); return o; }, {}),
       groups: mine.map(g => ({ id: g.id, name: g.name, dept_id: g.dept_id })),
-      group_roles: gr.filter(r => mine.some(g => g.id === r.group_id)).map(r => ({ group_id: r.group_id, group: (mine.find(g => g.id === r.group_id) || {}).name, dept_id: r.dept_id, role_id: r.role_id })) }; }));
+      own: Object.fromEntries(ownR.filter(r => r.for_user_id === u.id).map(r => [r.dept_id, ownP(r)])),
+      group_roles: gr.filter(r => mine.some(g => g.id === r.group_id)).map(r => { const o = ownR.find(x => x.id === r.role_id); return { group_id: r.group_id, group: (mine.find(g => g.id === r.group_id) || {}).name, dept_id: r.dept_id, role_id: r.role_id, own: o ? ownP(o) : undefined }; }) }; }));
 }));
 
 app.post('/api/admin/users', wrap(async (req, res) => {

@@ -238,7 +238,7 @@ async function followersOf(doc) {
 // Approvers who decide read-access requests for a department; site admins if there are none.
 async function deciders(deptId) {
   const d = await db('departments').where({ id: deptId }).first();
-  const ids = [...new Set([...(await deptMembers(deptId, 'people')), ...(await deptMembers(deptId, GRANT_PERM[(d && d.grant_role) || 'approver']))])];
+  const ids = [...new Set([...(await deptMembers(deptId, 'people')), ...(await deptMembers(deptId, 'requests')), ...(await deptMembers(deptId, GRANT_PERM[(d && d.grant_role) || 'approver']))])];
   return ids.length ? ids : (await db('users').where({ is_admin: true, active: true }).select('id')).map(r => r.id);
 }
 

@@ -5,7 +5,7 @@
 const { db } = require('./db');
 const cfg = require('./cfg');
 const NM = require('./names');
-const { makeCtx, docAccess, today, live, running, covers, J, can, isMember, deptPerms, deptsWith, roleMap } = require('./access');
+const { makeCtx, docAccess, today, live, running, covers, J, can, isMember, deptPerms, deptsWith, roleMap, rolesChanged } = require('./access');
 const { PERMS } = require('./perms');
 const N = require('./notify');
 
@@ -329,7 +329,7 @@ module.exports = function mount(app, H) {
     const add = (kind, dept, count, text, link) => { if (count) items.push({ kind, dept: dept ? dept.code : null, count, text, link }); };
     // access requests waiting, where they decide them
     for (const d of depts) {
-      if (!(has(d, 'people') || has(d, N.GRANT_PERM[d.grant_role || 'approver']))) continue;
+      if (!(has(d, 'people') || has(d, 'requests') || has(d, N.GRANT_PERM[d.grant_role || 'approver']))) continue;
       const n = Number((await db('access_requests').where({ dept_id: d.id, status: 'pending' }).count({ n: '*' }))[0].n);
       add('requests', d, n, `${n} read-access request${n > 1 ? 's' : ''} waiting`, '#admin/people/requests');
     }
@@ -578,7 +578,7 @@ module.exports = function mount(app, H) {
     const mem = await db('group_members').join('users', 'users.id', 'group_members.user_id').where({ group_id: g.id }).orderBy('users.last_name').orderBy('users.first_name').select('users.id', 'users.name', 'users.username', 'users.active');
     const R = await roleMap();
     const roles = (await db('group_roles').join('departments', 'departments.id', 'group_roles.dept_id').where({ group_id: g.id }).select('group_roles.dept_id', 'group_roles.role_id', 'departments.code'))
-      .map(r => ({ ...r, role: R.get(r.role_id) ? R.get(r.role_id).name : '' }));
+      .map(r => { const x = R.get(r.role_id); const own = x && x.for_group_id ? [...x.set] : undefined; return { ...r, role: own ? `own permissions (${own.map(k => (require('./perms').PERMS.find(p => p.key === k) || {}).short || k).join(', ')})` : x ? x.name : '', own }; });
     const docs = await db('doc_people').join('docs', 'docs.id', 'doc_people.doc_id').where({ group_id: g.id }).whereNull('docs.deleted_at').select('doc_people.role', 'docs.id', 'docs.title');
     const dp = g.dept_id ? await db('departments').where({ id: g.dept_id }).first() : null;
     return { id: g.id, name: g.name, dept_id: g.dept_id, dept_code: dp ? dp.code : null, ad_group: g.ad_group, members: mem.map(m => ({ ...m, active: !!m.active })), roles, docs };
@@ -633,30 +633,52 @@ module.exports = function mount(app, H) {
     if (rm.length) await N.notify(rm, { cat: 'access', kind: 'group.member', actor: req.user.id, link: '#home', title: `${req.user.name} took you out of the PACT group “${name}”` });
     res.json(await groupOut(await db('pact_groups').where({ id: g.id }).first()));
   }));
+  // A group's role in a department: one role, or (RM-53) permissions of its own ({ perms: [...] }),
+  // kept as a role made just for the group. Nobody gives or takes away what they don't hold.
   app.put('/api/groups/:gid/roles/:did', wrap(async (req, res) => {
     const g = await groupFor(req, req.params.gid, false), deptId = Number(req.params.did);
     await H.mustAdmin(req, deptId);
     if (g.dept_id && g.dept_id !== deptId && !req.user.is_admin) fail(403, 'A department’s group holds roles in its own department only.');
-    // RM-23.7: any role used in the department, built-in or custom, within the giver's own permissions
-    const R = await roleMap(), wanted = req.body.role_id || req.body.role || null;
+    const { PERMS, clean } = require('./perms');
+    const R = await roleMap(), ownPerms = Array.isArray(req.body.perms) ? clean(req.body.perms) : null;
+    const wanted = ownPerms ? null : (req.body.role_id || req.body.role || null);
     const r = wanted ? await H.roleFor(String(wanted), deptId) : null;
     const mine = deptPerms(await makeCtx(req.user, { noDelegation: true }), deptId);
-    const had = await db('group_roles').where({ group_id: g.id, dept_id: deptId }).first();
+    const had = await db('group_roles').where({ group_id: g.id, dept_id: deptId }).first(), old = had ? R.get(had.role_id) : null;
+    const oldOwn = old && old.for_group_id ? old : null;
     if (r) H.within(req, mine, r, 'give');
-    if (had && R.get(had.role_id) && (!r || had.role_id !== r.id)) H.within(req, mine, R.get(had.role_id), 'take away');
-    await db('group_roles').where({ group_id: g.id, dept_id: deptId }).del();
-    if (r) await db('group_roles').insert({ group_id: g.id, dept_id: deptId, role: r.key || 'custom', role_id: r.id });
+    if (ownPerms) { const before = oldOwn ? [...oldOwn.set] : [], over = [...ownPerms.filter(p => !before.includes(p)), ...before.filter(p => !ownPerms.includes(p))].filter(p => !mine.has(p));
+      if (!req.user.is_admin && over.length) fail(403, `You can’t give or take away permissions you don’t have yourself: ${over.map(k => PERMS.find(p => p.key === k).label.toLowerCase()).join('; ')}.`); }
+    if (old && !oldOwn && (!r || old.id !== r.id)) H.within(req, mine, old, 'take away');
+    if (oldOwn && !ownPerms) H.within(req, mine, oldOwn, 'take away');
+    let label;
+    await db.transaction(async trx => {
+      await trx('group_roles').where({ group_id: g.id, dept_id: deptId }).del();
+      if (ownPerms && ownPerms.length) {
+        let id = oldOwn ? oldOwn.id : null;
+        if (id) await trx('roles').where({ id }).update({ perms: JSON.stringify(ownPerms), updated_at: new Date().toISOString() });
+        else [id] = (await trx('roles').insert({ name: 'Own permissions', description: 'Permissions given to this group directly, not through a role.', perms: JSON.stringify(ownPerms), dept_id: deptId, builtin: false, for_group_id: g.id, created_by: req.user.id, created_at: new Date().toISOString() }).returning('id')).map(x => x.id ?? x);
+        await trx('group_roles').insert({ group_id: g.id, dept_id: deptId, role: 'custom', role_id: id });
+        label = ownPerms.map(k => PERMS.find(p => p.key === k).short).join(', ');
+      } else {
+        if (oldOwn) await trx('roles').where({ id: oldOwn.id }).del();
+        if (r) await trx('group_roles').insert({ group_id: g.id, dept_id: deptId, role: r.key || 'custom', role_id: r.id });
+      }
+    });
+    rolesChanged();
     const dp = await db('departments').where({ id: deptId }).first();
-    await audit(req, deptId, 'group.role', `group:${g.id}`, { group: g.name, role: r ? r.name : 'none' });
+    await audit(req, deptId, 'group.role', `group:${g.id}`, { group: g.name, role: label ? undefined : (r ? r.name : 'none'), perms: label ? ownPerms : undefined });
     const mem = (await db('group_members').where({ group_id: g.id })).map(m => m.user_id);
-    await N.notify(mem, { cat: 'access', kind: 'role.changed', actor: req.user.id, link: '#home', title: r ? `As a member of “${g.name}”, you’re now ${H.roleWords(r)} in ${dp.code}` : `“${g.name}” no longer has a role in ${dp.code}` });
+    await N.notify(mem, { cat: 'access', kind: 'role.changed', actor: req.user.id, link: '#home',
+      title: label ? `As a member of “${g.name}”, your permissions in ${dp.code} are now: ${label}` : r ? `As a member of “${g.name}”, you’re now ${H.roleWords(r)} in ${dp.code}` : `“${g.name}” no longer has a role in ${dp.code}` });
     res.json({ ok: true });
   }));
   app.delete('/api/groups/:gid', wrap(async (req, res) => {
     const g = await groupFor(req, req.params.gid, true);
     const docs = await db('doc_people').where({ group_id: g.id }).count({ n: '*' });
     if (Number(docs[0].n) && !req.body.confirm) fail(409, `This group holds ${docs[0].n} role${Number(docs[0].n) > 1 ? 's' : ''} on documents. Remove those first, or confirm to remove them with the group.`);
-    await db.transaction(async trx => { await trx('doc_people').where({ group_id: g.id }).del(); await trx('group_roles').where({ group_id: g.id }).del(); await trx('group_members').where({ group_id: g.id }).del(); await trx('pact_groups').where({ id: g.id }).del(); });
+    await db.transaction(async trx => { await trx('doc_people').where({ group_id: g.id }).del(); await trx('group_roles').where({ group_id: g.id }).del(); await trx('roles').where({ for_group_id: g.id }).del(); await trx('group_members').where({ group_id: g.id }).del(); await trx('pact_groups').where({ id: g.id }).del(); });
+    rolesChanged();
     await audit(req, g.dept_id, 'group.delete', `group:${g.id}`, { name: g.name });
     res.json({ ok: true });
   }));

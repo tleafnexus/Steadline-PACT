@@ -16,9 +16,15 @@ const PERMS = [
   { key: 'settings', group: 'Document settings', label: 'Document settings, adopted date, review cycle' },
   { key: 'header', group: 'Header and logo', label: 'Document header, department default header and logo' },
   { key: 'people', group: 'People and access', label: 'Members and roles, access requests, union access, groups, looking people up' },
+  // RM-53: deciding read-access requests on its own, for people who shouldn't add or change members (supervisors, say)
+  { key: 'requests', group: 'People and access', label: 'Decide read-access requests and manage read access (not members or roles)' },
   { key: 'delete', group: 'Delete and restore', label: 'Delete and restore documents' },
   { key: 'correct', group: 'Reference documents', label: 'Correct reference documents: bring in agreements (such as CBAs), proofread them and fix transcription errors' },
 ];
+// Short names, for one-line summaries
+const SHORT = { read: 'Read', read_restricted: 'Department-only parts', edit: 'Edit', suggestions: 'Suggestions', reviews: 'Reviews', approve: 'Approve', memo_write: 'Write memos', memo_decide: 'Decide memos',
+  settings: 'Document settings', header: 'Header', people: 'People and access', requests: 'Read-access requests', delete: 'Delete', correct: 'Correct reference documents' };
+PERMS.forEach(p => { p.short = SHORT[p.key]; });
 const KEYS = PERMS.map(p => p.key);
 const ALL = new Set(KEYS);
 
@@ -31,7 +37,7 @@ const PRESETS = [
   { key: 'viewer', name: 'Viewer', description: 'Reads published documents, including department-only parts.', perms: VIEWER },
   { key: 'editor', name: 'Editor', description: 'Changes drafts and change drafts, writes memos and decides suggested changes.', perms: EDITOR },
   { key: 'approver', name: 'Approver', description: 'Everything an editor does, plus reviews, approving and publishing, memo decisions, document settings and the header.', perms: APPROVER },
-  { key: 'access', name: 'Access manager', description: 'Sets people up: members and roles, access requests and groups. Can read, but not edit or approve.', perms: [...VIEWER, 'people'] },
+  { key: 'access', name: 'Access manager', description: 'Sets people up: members and roles, access requests and groups. Can read, but not edit or approve.', perms: [...VIEWER, 'people', 'requests'] },
   // Correct reference documents is given on purpose (HR or labor relations), not with every department admin.
   { key: 'admin', name: 'Department admin', description: 'Every department permission, including deleting and restoring documents.', perms: KEYS.filter(k => k !== 'correct') },
 ];

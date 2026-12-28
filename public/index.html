@@ -140,6 +140,8 @@ body.relmode #pages .relw>*{opacity:.45}body.relmode #pages .relw::after{content
 body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]{cursor:pointer}body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]:hover{box-shadow:inset 3px 0 0 var(--badt)}
 body.relmode #pages .relnew{box-shadow:inset 4px 0 0 var(--att)}body.relmode .cp,body.relmode .sgb{display:none}
 .relt{float:right;font-size:13px;min-height:28px;padding:2px 10px;margin:0 0 6px 8px;position:relative;z-index:2;opacity:1!important}
+/* RM-53 permission tick boxes */
+.permgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 16px;margin:6px 0}.permgrid fieldset{border:0;padding:0;margin:0 0 6px}.permgrid legend{font-weight:600;font-size:14px;padding:0}.permgrid .chk{font-size:14px;margin:2px 0}.ownp{border:1px solid var(--line);border-radius:var(--rad);padding:8px 12px;margin:6px 0}.ownp summary{cursor:pointer}
 /* RM-52 People and roles */
 .ppl{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.ppl.popen{grid-template-columns:minmax(320px,0.9fr) minmax(0,1.1fr)}
 .pptools{display:grid;gap:8px;margin-bottom:10px}.pptools input[type=search]{width:100%;font-size:16px;padding:10px 12px}.ppf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ppf select{min-height:34px}
@@ -3139,14 +3141,15 @@ async function peoplePage(el,mine,site){
   const deptOf=id=>mine.find(d=>d.id===+id),rName=(d,id)=>((RB[d]||[]).find(r=>r.id===id)||{}).name||'';
   const nm=u=>u.last_name?`${u.last_name}, ${u.first_name}`:u.name;
   // one line: "ECC: Approver, Editor · TRN: Viewer · Group: Shift supervisors"
-  const summary=u=>{const parts=mine.map(d=>{const own=(u.role_ids[d.id]||[]).map(id=>rName(d.id,id)).filter(Boolean),viaG=(u.group_roles||[]).filter(r=>r.dept_id===d.id).map(r=>rName(d.id,r.role_id)).filter(Boolean);
-      const all=[...new Set([...own,...viaG])];return all.length?`${d.code}: ${all.join(', ')}`:''}).filter(Boolean);
+  const gName=r=>r.own?`own permissions (${permShort(r.own)})`:rName(r.dept_id,r.role_id);
+  const summary=u=>{const parts=mine.map(d=>{const own=(u.role_ids[d.id]||[]).map(id=>rName(d.id,id)).filter(Boolean),viaG=(u.group_roles||[]).filter(r=>r.dept_id===d.id).map(gName).filter(Boolean),op=(u.own||{})[d.id];
+      const all=[...new Set([...own,...(op&&op.length?[`+ ${permShort(op)}`]:[]),...viaG])];return all.length?`${d.code}: ${all.join(', ')}`:''}).filter(Boolean);
     const g=(u.groups||[]).map(x=>x.name);return [...parts,...(g.length?[`Group${g.length>1?'s':''}: ${g.join(', ')}`]:[])].join(' · ')||'No roles'};
   const roleNames=[...new Set(Object.values(RB).flat().map(r=>r.name))].sort();
   const match=u=>{const q=PEO.q.trim().toLowerCase();
     if(PEO.status==='active'&&!u.active)return false;if(PEO.status==='off'&&u.active)return false;
     if(PEO.check&&!u.name_check)return false;
-    if(PEO.dept&&!((u.role_ids[PEO.dept]||[]).length||(u.group_roles||[]).some(r=>r.dept_id===+PEO.dept)))return false;
+    if(PEO.dept&&!((u.role_ids[PEO.dept]||[]).length||((u.own||{})[PEO.dept]||[]).length||(u.group_roles||[]).some(r=>r.dept_id===+PEO.dept)))return false;
     if(PEO.role){const has=d=>[...(u.role_ids[d.id]||[]),...(u.group_roles||[]).filter(r=>r.dept_id===d.id).map(r=>r.role_id)].some(id=>rName(d.id,id)===PEO.role);if(!(PEO.dept?has(deptOf(PEO.dept)):mine.some(has)))return false}
     return !q||[u.name,u.first_name,u.last_name,u.preferred_name,u.username,u.email].some(x=>x&&String(x).toLowerCase().includes(q))};
   const off=us.filter(u=>!u.active).length,checks=us.filter(u=>u.name_check).length;
@@ -3186,8 +3189,8 @@ async function peoplePage(el,mine,site){
   async function openP(id){PEO.open=id;rows();el.querySelector('.ppl').classList.add('popen');const u=us.find(x=>x.id===id),D=$('#pDet');if(!u){D.innerHTML='';return}
     D.innerHTML='<p class="mut13">Loading…</p>';let A=null,LG=[];try{[A,LG]=await Promise.all([api('GET',`/api/admin/access?user=${id}`),api('GET',`/api/audit?user=${id}`).catch(()=>[])])}catch(x){}
     if(PEO.open!==id)return;
-    const deptRows=mine.map(d=>{const own=(u.role_ids[d.id]||[]),vg=(u.group_roles||[]).filter(r=>r.dept_id===d.id);if(!own.length&&!vg.length)return'';
-      return`<tr><th scope="row">${esc(d.code)}</th><td>${own.map(id=>`<span class="tag">${esc(rName(d.id,id))}</span>`).join(' ')}${vg.map(r=>` <span class="tag mutag" title="Changed only through the group">${esc(rName(d.id,r.role_id))} <i>from group ${esc(r.group)}</i></span>`).join('')}</td><td>${RB[d.id]?`<button type="button" class="lnk" data-mr="${d.id}">Change</button>`:''}</td></tr>`}).join('');
+    const deptRows=mine.map(d=>{const own=(u.role_ids[d.id]||[]).filter(id=>rName(d.id,id)),vg=(u.group_roles||[]).filter(r=>r.dept_id===d.id),op=(u.own||{})[d.id]||[];if(!own.length&&!vg.length&&!op.length)return'';
+      return`<tr><th scope="row">${esc(d.code)}</th><td>${own.map(id=>`<span class="tag">${esc(rName(d.id,id))}</span>`).join(' ')}${op.length?` <span class="tag" title="Permissions of their own">Own: ${esc(permShort(op))}</span>`:''}${vg.map(r=>` <span class="tag mutag" title="Changed only through the group">${esc(gName(r))} <i>from group ${esc(r.group)}</i></span>`).join('')}</td><td>${RB[d.id]?`<button type="button" class="lnk" data-mr="${d.id}">Change</button>`:''}</td></tr>`}).join('');
     const notIn=mine.filter(d=>!(u.role_ids[d.id]||[]).length);
     const li=(L,f,h)=>L&&L.length?`<p class="plh">${h}</p><ul class="plist">${L.map(f).join('')}</ul>`:'';
     const other=A?[li(A.docs,x=>`<li><a href="#doc-${x.doc_id}">${esc(x.title)}</a> <span class="mut13">${esc(x.dept)} · ${esc(x.label||x.role)}${x.until?` until ${esc(fmtDate(x.until))}`:''}${x.via&&x.via!=='direct'?`, through ${esc(x.via)}`:''}${x.lapsed?' · ended':''}</span></li>`,'Document roles and shares'),
@@ -3233,12 +3236,17 @@ function addPersonDialog(){gen(`<h2>Add a person</h2><form class="form" id="fUse
   const fu=$('#fUser');fu.send_welcome.onchange=()=>{const w=fu.send_welcome.checked;$('#lPw').hidden=$('#pwHint').hidden=w;fu.password.required=!w;fu.email.required=w};
   fu.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));try{const r=await api('POST','/api/admin/users',{...f,is_admin:!!f.is_admin,send_welcome:!!f.send_welcome});closeGen();if(r.id)PEO.open=r.id;PEO.q='';PEO.status='active';
     viewAdmin().then(()=>{if(r.sent)$('#adm').insertAdjacentHTML('afterbegin',`<p class="reqnote" role="status">Welcome email sent to ${esc(f.email)}. The link lasts 7 days. If it doesn’t arrive, use Reset password to give a temporary one.</p>`)})}catch(x){$('#eUser').textContent=x.message}}}
-function memberRolesDialog(d,u,roles){const held=new Set(u.role_ids[d.id]||[]);
-  gen(`<h2>${esc(u.name)}’s roles in ${esc(d.code)}</h2><p class="sub2">They can do everything their roles allow. Roles you can’t give or take away include permissions you don’t have yourself.${u.id===ME.user.id&&!ME.user.is_admin?' <b>You can’t change your own roles.</b>':''}</p>
-    <form class="form" id="fMr">${roles.map(r=>`<label class="chk"><input type="checkbox" name="r" value="${r.id}"${held.has(r.id)?' checked':''}${r.can_give?'':' disabled'}> <span><b>${esc(r.name)}</b>${r.builtin?'':` <span class="tag">${r.scope==='county'?'County':'Custom'}</span>`}<br><span class="mut13">${esc(r.description||permText(r.perms))}</span></span></label>`).join('')}
+function memberRolesDialog(d,u,roles){const held=new Set(u.role_ids[d.id]||[]),own=new Set((u.own||{})[d.id]||[]),md=ME.depts.find(x=>x.id===d.id);
+  gen(`<h2>${esc(u.name)}’s roles in ${esc(d.code)}</h2><p class="sub2">They can do everything their roles allow, plus any permissions of their own. Roles and permissions you can’t give or take away are ones you don’t have yourself.${u.id===ME.user.id&&!ME.user.is_admin?' <b>You can’t change your own roles.</b>':''}</p>
+    <form class="form" id="fMr">${roles.map(r=>`<label class="chk"><input type="checkbox" name="r" value="${r.id}"${held.has(r.id)?' checked':''}${r.can_give?'':' disabled'}> <span><b>${esc(r.name)}</b>${r.builtin?'':` <span class="tag">${r.scope==='county'?'Organization':'Custom'}</span>`}<br><span class="mut13">${esc(r.description||permText(r.perms))}</span></span></label>`).join('')}
+    <details class="ownp"${own.size?' open':''}><summary><b>Permissions of their own</b>${own.size?` <span class="mut13">(${own.size})</span>`:''}</summary><p class="mut13">For what no role fits: these are added to whatever their roles allow, for ${esc(d.code)} only.</p>${permBoxes('own',own,k=>hasP(md,k))}</details>
     <p class="mut13">Untick everything to remove them from ${esc(d.code)}.</p><div class="err" id="eMr"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Save</button></div></form>`);
-  $('#fMr').onsubmit=async e=>{e.preventDefault();try{await api('PUT',`/api/admin/depts/${d.id}/members/${u.id}/roles`,{role_ids:[...e.target.querySelectorAll('[name=r]:checked')].map(x=>+x.value)});closeGen();viewAdmin()}catch(x){$('#eMr').textContent=x.message}};
+  $('#fMr').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('PUT',`/api/admin/depts/${d.id}/members/${u.id}/roles`,{role_ids:[...f.querySelectorAll('[name=r]:checked')].map(x=>+x.value),perms:[...f.querySelectorAll('[name=own]:checked')].map(x=>x.value)});closeGen();viewAdmin()}catch(x){$('#eMr').textContent=x.message}};
 }
+// RM-53: the permission list as tick boxes, in their groups
+function permBoxes(name,on,may){const G=[];(ME.perms||[]).forEach(p=>{let g=G.find(x=>x[0]===p.group);if(!g)G.push(g=[p.group,[]]);g[1].push(p)});
+  return `<div class="permgrid">${G.map(([g,L])=>`<fieldset><legend>${esc(g)}</legend>${L.map(p=>`<label class="chk"><input type="checkbox" name="${name}" value="${p.key}"${on.has(p.key)?' checked':''}${may(p.key)?'':' disabled'}> <span>${esc(p.label)}</span></label>`).join('')}</fieldset>`).join('')}</div>`}
+const permShort=ps=>(ps||[]).map(k=>((ME.perms||[]).find(p=>p.key===k)||{}).short||k).join(', ');
 const permText=ps=>(ME.perms||[]).filter(p=>ps.includes(p.key)).map(p=>p.label).join('; ');
 // RM-21.8: paste a list, see what will happen, then add.
 function bulkAddDialog(mine,site){
@@ -3695,7 +3703,7 @@ async function viewAdmin(section){
       reps:[...f.querySelectorAll('[data-rep]')].map(x=>({id:+x.dataset.rep,union_id:x.value?+x.value:null}))});$('#eUs').className='ok';$('#eUs').textContent='Saved.'}catch(x){$('#eUs').className='err';$('#eUs').textContent=x.message}}}}
   if(adminTab==='requests'){const rq=(await api('GET','/api/requests')).filter(r=>!D||r.dept_id===D);const UL=(await api('GET','/api/unions')).filter(u=>!u.retired);
     const who={editor:'People and access, plus anyone who can edit',approver:'People and access, plus anyone who can approve',admin:'Only People and access'};
-    const setting=mine.length?`<div class="box"><b>Who can decide these requests</b><p style="margin:4px 0 8px;font-size:14px;color:var(--mut)">They can approve or deny read access and change or remove it later. Everything they decide is in the activity log.</p>
+    const setting=mine.length?`<div class="box"><b>Who can decide these requests</b><p style="margin:4px 0 8px;font-size:14px;color:var(--mut)">They can approve or deny read access and change or remove it later. Anyone with <b>Decide read-access requests</b> (a permission you can give in a role, to a group or to one person) can too. Everything they decide is in the activity log.</p>
       ${mine.map(d=>`<label class="dep" style="margin-right:16px">${esc(d.code)} <select data-gr-role="${d.id}">${Object.entries(who).map(([k,l])=>`<option value="${k}"${d.grant_role===k?' selected':''}>${l}</option>`).join('')}</select></label>`).join('')}<span class="err" id="eGR"></span></div>`:'';
     el.innerHTML=setting+(rq.length?rq.map(r=>`<div class="box"><div class="row2"><b>${esc(r.user_name)}</b><span class="tag">${esc(r.username)}</span><span class="tag">${esc(r.dept_code)}</span><span style="color:var(--mut);font-size:14px">${esc(fmtDate(day(r.created_at)))}</span></div>
       <p style="margin:8px 0">${esc(r.reason)}</p><div class="row2"><label class="dep">Can see <select data-scope="${r.id}"><option value="published">Published documents</option><option value="restricted">Published documents and department-only parts</option></select></label>
@@ -3713,7 +3721,7 @@ async function viewAdmin(section){
 }}
   if(adminTab==='roles'){roleDept=D&&ME.depts.some(d=>d.id===D)?D:0;if(!roleDept&&!site){el.innerHTML='<p class="lede">Pick a department above.</p>'}else{
     const L=await api('GET',roleDept?`/api/roles?dept=${roleDept}`:'/api/roles'),dp=ME.depts.find(d=>d.id===roleDept),P=L.perms;
-    const short={read:'Read',read_restricted:'Dept-only parts',edit:'Edit',suggestions:'Suggestions',reviews:'Reviews',approve:'Approve and publish',memo_write:'Write memos',memo_decide:'Decide memos',settings:'Document settings',header:'Header and logo',people:'People and access',delete:'Delete and restore'};
+    const short={read:'Read',read_restricted:'Dept-only parts',edit:'Edit',suggestions:'Suggestions',reviews:'Reviews',approve:'Approve and publish',memo_write:'Write memos',memo_decide:'Decide memos',settings:'Document settings',header:'Header and logo',people:'People and access',requests:'Read requests',delete:'Delete and restore'};
     el.innerHTML=`<div class="row2" style="align-items:end">${roleDept?'':'<b>County-wide roles</b>'}<span class="sp"></span>
       ${site||dp&&hasP(dp,'people')?`<button class="pri" id="rlNew">New ${roleDept?esc(dp.code)+' ':'county-wide '}role…</button>`:''}</div>
       <p class="lede">A role is a set of permissions. The five built-in roles can’t be changed. ${site?'County-wide roles can be used in every department; ':''}${roleDept?`a ${esc(dp.code)} role is used only in ${esc(dp.code)}. `:''}A person can hold several roles, and can do everything they allow.</p>
@@ -3730,7 +3738,7 @@ async function viewAdmin(section){
         <label>Belongs to<select name="dept">${mine.map(d=>`<option value="${d.id}">${esc(d.code)}</option>`).join('')}${site?'<option value="">Site-wide</option>':''}</select></label>
         <label>AD group (optional)<input name="ad" maxlength="200" placeholder="CN=Shift Supervisors,OU=Groups,…"></label><button class="pri">Add group</button></form><div class="err" id="eGr"></div></div>
       ${gs.map(g=>{const own=site||mine.some(d=>d.id===g.dept_id);return`<details class="box" data-g="${g.id}"><summary><b>${esc(g.name)}</b> <span class="tag">${g.dept_code?esc(g.dept_code):'Site-wide'}</span> ${g.members.length} member${g.members.length===1?'':'s'}${g.roles.length?' · '+g.roles.map(r=>esc(r.code)+' '+esc(r.role)).join(', '):''}${g.docs.length?` · ${g.docs.length} document role${g.docs.length>1?'s':''}`:''}</summary>
-        <div class="row2" style="margin:8px 0">${mine.filter(d=>site||!g.dept_id||d.id===g.dept_id).map(d=>`<label class="dep">${esc(d.code)} role <select data-grole="${g.id}:${d.id}"><option value="">None</option>${(RB[d.id]||[]).map(r=>`<option value="${r.id}"${(g.roles.find(x=>x.dept_id===d.id)||{}).role_id===r.id?' selected':''}${r.can_give?'':' disabled'}>${esc(r.name)}</option>`).join('')}</select></label>`).join('')}</div>
+        <div class="row2" style="margin:8px 0">${mine.filter(d=>site||!g.dept_id||d.id===g.dept_id).map(d=>`<label class="dep">${esc(d.code)} role <select data-grole="${g.id}:${d.id}"><option value="">None</option>${(RB[d.id]||[]).map(r=>`<option value="${r.id}"${(g.roles.find(x=>x.dept_id===d.id)||{}).role_id===r.id?' selected':''}${r.can_give?'':' disabled'}>${esc(r.name)}</option>`).join('')}<option value="own"${(g.roles.find(x=>x.dept_id===d.id)||{}).own?' selected':''}>Permissions of its own…</option></select>${(g.roles.find(x=>x.dept_id===d.id)||{}).own?` <button type="button" class="lnk" data-gown="${g.id}:${d.id}" title="${esc(permShort(g.roles.find(x=>x.dept_id===d.id).own))}">${esc(permShort(g.roles.find(x=>x.dept_id===d.id).own))}</button>`:''}</label>`).join('')}</div>
         <p class="mut13">${g.members.map(m=>`${esc(m.name)}${own?` <button class="lnk" data-gx="${g.id}:${m.id}">remove</button>`:''}`).join(' · ')||'No members yet.'}</p>
         ${own?`<div class="row2"><select data-gadd="${g.id}"><option value="">Add a member…</option>${us.filter(u=>u.active&&!g.members.some(m=>m.id===u.id)).map(u=>`<option value="${u.id}">${esc(u.name)} (${esc(u.username)})</option>`).join('')}</select>
           <label class="dep">AD group <input data-gad="${g.id}" value="${esc(g.ad_group||'')}" maxlength="200"></label><button data-gdel="${g.id}">Delete group</button></div>`:''}
@@ -3738,7 +3746,15 @@ async function viewAdmin(section){
     const again=async gid=>{await viewAdmin();const d=$(`#adm details[data-g="${gid}"]`);if(d)d.open=true};
     $('#fGr').onsubmit=async e=>{e.preventDefault();const f=e.target;try{await api('POST','/api/groups',{name:f.name.value,dept_id:f.dept.value?+f.dept.value:null,ad_group:f.ad.value});viewAdmin()}catch(x){$('#eGr').textContent=x.message}};
     const gerr=(g,x)=>{const e=el.querySelector(`[data-gerr="${g}"]`);if(e)e.textContent=x.message};
-    el.querySelectorAll('[data-grole]').forEach(x=>x.onchange=async()=>{const [g,d]=x.dataset.grole.split(':');try{await api('PUT',`/api/groups/${g}/roles/${d}`,{role_id:x.value?+x.value:null});again(g)}catch(er){gerr(g,er)}});
+    // RM-53: a group can hold permissions of its own in a department, in place of a role
+    const ownDlg=(g,d,sel)=>{const G=gs.find(x=>x.id===+g),dp=ME.depts.find(x=>x.id===+d),cur=new Set(((G&&G.roles.find(x=>x.dept_id===+d))||{}).own||[]);
+      gen(`<h2>“${esc(G?G.name:'Group')}” in ${esc(dp?dp.code:'')}: permissions of its own</h2><p class="sub2">Every member gets these, in place of a role, in ${esc(dp?dp.code:'')} only. You can give only permissions you have yourself.</p>
+        <form class="form" id="fGo">${permBoxes('gp',cur,k=>hasP(dp,k))}<div class="err" id="eGo"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Save</button></div></form>`);
+      $('#genBody [data-close]').addEventListener('click',()=>{if(sel)again(g)});
+      $('#fGo').onsubmit=async e=>{e.preventDefault();const perms=[...e.target.querySelectorAll('[name=gp]:checked')].map(x=>x.value);if(!perms.length){$('#eGo').textContent='Tick at least one, or choose None for no role.';return}
+        try{await api('PUT',`/api/groups/${g}/roles/${d}`,{perms});closeGen();again(g)}catch(er){$('#eGo').textContent=er.message}}};
+    el.querySelectorAll('[data-grole]').forEach(x=>x.onchange=async()=>{const [g,d]=x.dataset.grole.split(':');if(x.value==='own'){ownDlg(g,d,x);return}try{await api('PUT',`/api/groups/${g}/roles/${d}`,{role_id:x.value?+x.value:null});again(g)}catch(er){gerr(g,er)}});
+    el.querySelectorAll('[data-gown]').forEach(b=>b.onclick=()=>{const [g,d]=b.dataset.gown.split(':');ownDlg(g,d)});
     el.querySelectorAll('[data-gadd]').forEach(x=>x.onchange=async()=>{if(!x.value)return;try{await api('PUT',`/api/groups/${x.dataset.gadd}`,{add:[+x.value]});again(x.dataset.gadd)}catch(er){gerr(x.dataset.gadd,er)}});
     el.querySelectorAll('[data-gx]').forEach(x=>x.onclick=async()=>{const [g,u]=x.dataset.gx.split(':');try{await api('PUT',`/api/groups/${g}`,{remove:[+u]});again(g)}catch(er){gerr(g,er)}});
     el.querySelectorAll('[data-gad]').forEach(x=>x.onchange=async()=>{try{await api('PUT',`/api/groups/${x.dataset.gad}`,{ad_group:x.value})}catch(er){gerr(x.dataset.gad,er)}});
