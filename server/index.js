@@ -2399,6 +2399,8 @@ app.use('/vendor/tesseract', express.static(nm('tesseract.js/dist'), { maxAge: '
 const coreDir = path.dirname(require.resolve('tesseract.js-core/package.json', { paths: [nm('tesseract.js')] }));
 app.use('/vendor/tesseract-core', express.static(coreDir, { maxAge: '7d' }));
 app.use('/vendor/tessdata', express.static(nm('@tesseract.js-data/eng/4.0.0_best_int'), { maxAge: '30d' }));
+// RM-51: the starter pack builder, a page that runs on its own in the browser (it reads nothing from PACT)
+app.get('/starter-pack-builder.html', (req, res) => res.sendFile(path.join(__dirname, '..', 'builder', 'starter-pack-builder.html')));
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html', maxAge: 0 }));
 
 if (require.main === module) {

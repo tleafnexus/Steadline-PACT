@@ -13,8 +13,9 @@ const { db } = require('./db');
 const cfg = require('./cfg');
 const N = require('./notify');
 const theme = require('./theme');
+const SP = require('./pack-rules');
 
-const FORMAT = 'pact-starter-pack';
+const FORMAT = SP.FORMAT;
 const now = () => new Date().toISOString();
 const J = (s, d) => { try { return typeof s === 'string' ? JSON.parse(s) : (s == null ? d : s); } catch (e) { return d; } };
 
@@ -89,23 +90,21 @@ function mount(app, H) {
     res.json(p);
   }));
 
-  // What a pack would do here: a list of plain-language changes, and the work to do them
-  async function plan(p) {
-    if (!p || typeof p !== 'object' || p.format !== FORMAT) fail(400, 'This isn’t a PACT starter pack (its “format” should be “pact-starter-pack”).');
-    if (Number(p.format_version) !== 1) fail(400, 'This starter pack was made by a newer PACT. Update PACT, then try again.');
+  // What a pack would do here: a list of plain-language changes, and the work to do them.
+  // RM-51.3: the pack is checked and cleaned by server/pack-rules.js, the same code the builder page runs.
+  async function plan(raw) {
+    const { errors, clean: p } = SP.check(raw, theme.PT);
+    if (errors.length) fail(400, errors.length === 1 ? errors[0] : `${errors[0]} (and ${errors.length - 1} more problem${errors.length === 2 ? '' : 's'})`, { errors });
     await cfg.ready();
     const out = [], work = [];
-    const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
-    if (p.org_name !== undefined && str(p.org_name, 120) !== cfg.get('org_name')) { const v = str(p.org_name, 120); out.push(`Organization name: “${v}”`); work.push(async () => cfg.save({ org_name: v || null })); }
-    if (p.help_contact !== undefined && str(p.help_contact, 300) !== cfg.get('help_contact')) { const v = str(p.help_contact, 300); out.push(`Help contact: “${v}”`); work.push(async () => cfg.save({ help_contact: v || null })); }
+    if (p.org_name !== undefined && p.org_name !== (cfg.get('org_name') || '')) { const v = p.org_name; out.push(`Organization name: “${v}”`); work.push(async () => cfg.save({ org_name: v || null })); }
+    if (p.help_contact !== undefined && p.help_contact !== (cfg.get('help_contact') || '')) { const v = p.help_contact; out.push(`Help contact: “${v}”`); work.push(async () => cfg.save({ help_contact: v || null })); }
     if (p.logo) {
-      if (!/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(p.logo) || p.logo.length > 2.2e6) fail(400, 'The starter pack’s logo isn’t a PNG, JPEG or WebP picture (or it’s over 1.5 MB).');
       out.push('Organization logo');
       work.push(async () => { const row = { key: 'county_logo', value: p.logo, updated_at: now() }; if (await db('settings').where({ key: 'county_logo' }).first()) await db('settings').where({ key: 'county_logo' }).update(row); else await db('settings').insert(row); });
     }
     if (p.theme) {
-      const t = theme.PT.clean(p.theme); if (!t) fail(400, 'The starter pack’s theme needs six colors, each written like #1d4f7a.');
-      const bad = theme.PT.check(theme.PT.resolve(t)); if (bad.length) fail(400, `People couldn’t read the starter pack’s theme (${bad.length} color pair${bad.length === 1 ? '' : 's'} below WCAG AA).`);
+      const t = p.theme;
       out.push(`Color theme “${t.name}”, used by everyone`);
       work.push(async () => {
         const v = (await N.getSetting('themes')) || {}; v.custom = Array.isArray(v.custom) ? v.custom : [];
@@ -115,48 +114,37 @@ function mount(app, H) {
         v.active = id; await N.putSetting('themes', v);
       });
     }
-    if (p.header_default && typeof p.header_default === 'object' && Object.keys(p.header_default).length) {
+    if (p.header_default) {
       out.push('Default header for every department that hasn’t set its own');
       work.push(async () => { const prev = (await N.getSetting('header_default')) || {}; await N.putSetting('header_default', H.pickHeaderDefault ? H.pickHeaderDefault({ ...prev, ...p.header_default }) : { ...prev, ...p.header_default }); });
     }
-    if (Array.isArray(p.unions)) {
+    if (p.unions) {
       const have = await db('unions').select('name');
-      const add = p.unions.map(u => ({ name: str(u && u.name, 120), code: str(u && u.code, 30) })).filter((u, i, all) => u.name && !have.some(h => h.name.toLowerCase() === u.name.toLowerCase()) && all.findIndex(x => x.name.toLowerCase() === u.name.toLowerCase()) === i);
+      const add = p.unions.filter(u => !have.some(h => h.name.toLowerCase() === u.name.toLowerCase()));
       if (add.length) { out.push(`${add.length} union${add.length === 1 ? '' : 's'}: ${add.map(u => u.code ? `${u.name} (${u.code})` : u.name).join(', ')}`); work.push(async () => db('unions').insert(add.map(u => ({ ...u, retired: false, created_at: now() })))); }
     }
-    if (Array.isArray(p.doc_types)) {
+    if (p.doc_types) {
       const have = await db('doc_types').whereNull('dept_id').select('key', 'name');
-      const add = p.doc_types.map(t => ({ key: str(t && t.key, 30).toLowerCase().replace(/[^a-z0-9_-]/g, ''), name: str(t && t.name, 60), visibility: t && t.visibility === 'department' ? 'department' : 'all', template: t && t.template ? JSON.stringify(t.template).slice(0, 200000) : null }))
-        .filter((t, i, all) => t.key && t.name && !have.some(h => h.key === t.key || h.name.toLowerCase() === t.name.toLowerCase()) && all.findIndex(x => x.key === t.key) === i);
-      if (add.length) { out.push(`${add.length} document type${add.length === 1 ? '' : 's'}: ${add.map(t => t.name).join(', ')}`); work.push(async () => db('doc_types').insert(add.map(t => ({ ...t, dept_id: null, retired: false, builtin: false, created_at: now() })))); }
+      const add = p.doc_types.filter(t => !have.some(h => h.key === t.key || h.name.toLowerCase() === t.name.toLowerCase()));
+      if (add.length) { out.push(`${add.length} document type${add.length === 1 ? '' : 's'}: ${add.map(t => t.name).join(', ')}`); work.push(async () => db('doc_types').insert(add.map(t => ({ ...t, template: t.template ? JSON.stringify(t.template) : null, dept_id: null, retired: false, builtin: false, created_at: now() })))); }
     }
-    if (Array.isArray(p.retention_rules)) {
+    if (p.retention_rules) {
       const have = await db('retention_rules').select('name');
       for (const r of p.retention_rules) {
-        const name = str(r && r.name, 120); if (!name || have.some(h => h.name.toLowerCase() === name.toLowerCase())) continue;
-        have.push({ name });
-        if (!['created', 'obsolete', 'archived', 'term_end'].includes(r.trigger) || !['transfer', 'destroy'].includes(r.action)) fail(400, `The rule “${name}” needs a trigger (created, obsolete, archived or term_end) and an action (transfer or destroy).`);
-        const row = { name, ref: str(r.ref, 200) || null, permanent: !!r.permanent, years: r.permanent ? null : (Number.isInteger(r.years) ? r.years : null), trigger: r.trigger, action: r.action,
-          after_years: Number.isInteger(r.after_years) ? r.after_years : null, note: str(r.note, 1000) || null, retired: false };
-        const types = Array.isArray(r.doc_types) ? r.doc_types.map(String) : [];
-        out.push(`Retention rule “${name}”${types.length ? ` for ${types.join(', ')}` : ''}${r.memos ? ' and memos' : ''}`);
+        if (have.some(h => h.name.toLowerCase() === r.name.toLowerCase())) continue;
+        const { doc_types: types, memos, ...row } = r;
+        out.push(`Retention rule “${r.name}”${types.length ? ` for ${types.join(', ')}` : ''}${memos ? ' and memos' : ''}`);
         work.push(async () => {
-          const [rid] = await db('retention_rules').insert({ ...row, created_at: now() }); const id = typeof rid === 'object' ? rid.id : rid;
+          const [rid] = await db('retention_rules').insert({ ...row, ref: row.ref || null, note: row.note || null, retired: false, created_at: now() }); const id = typeof rid === 'object' ? rid.id : rid;
           if (types.length) await db('doc_types').whereNull('dept_id').whereIn('key', types).whereNull('retention_rule_id').update({ retention_rule_id: id });
-          if (r.memos) { const S = await N.getSetting('records') || {}; if (!S.memo_rule_id) await N.putSetting('records', { ...S, memo_rule_id: id }); }
+          if (memos) { const S = await N.getSetting('records') || {}; if (!S.memo_rule_id) await N.putSetting('records', { ...S, memo_rule_id: id }); }
         });
       }
     }
-    if (p.records && typeof p.records === 'object') {
-      const x = {};
-      if (Array.isArray(p.records.leads)) x.leads = p.records.leads.map(Number).filter(n => Number.isInteger(n) && n > 0 && n <= 730).slice(0, 4);
-      if (Number.isInteger(p.records.package_months)) x.package_months = Math.min(60, Math.max(1, p.records.package_months));
-      if (typeof p.records.legal_required === 'boolean') x.legal_required = p.records.legal_required;
-      if (p.records.legal_label) x.legal_label = str(p.records.legal_label, 80);
-      if (Array.isArray(p.records.release_reasons)) x.release_reasons = [...new Set(p.records.release_reasons.map(v => str(v, 200)).filter(Boolean))].slice(0, 40);
-      if (typeof p.records.include_data === 'boolean') x.include_data = p.records.include_data;
-      if (Object.keys(x).length) { out.push(`Records settings: ${Object.keys(x).map(k => ({ leads: 'reminder lead times', package_months: 'superseded-version offers', legal_required: 'whether Legal approves disposal', legal_label: 'the name of Legal’s approval', release_reasons: 'reasons for withholding', include_data: 'the data file' }[k])).join(', ')}`);
-        work.push(async () => { const S = (await N.getSetting('records')) || {}; await N.putSetting('records', { ...S, ...x }); }); }
+    if (p.records) {
+      const x = p.records;
+      out.push(`Records settings: ${Object.keys(x).map(k => ({ leads: 'reminder lead times', package_months: 'superseded-version offers', legal_required: 'whether Legal approves disposal', legal_label: 'the name of Legal’s approval', release_reasons: 'reasons for withholding', include_data: 'the data file' }[k])).join(', ')}`);
+      work.push(async () => { const S = (await N.getSetting('records')) || {}; await N.putSetting('records', { ...S, ...x }); });
     }
     return { changes: out, work };
   }

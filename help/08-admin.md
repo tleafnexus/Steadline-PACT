@@ -28,7 +28,7 @@ who: people, settings, header, delete, site-admin
 ## Site (site admins)
 
 - **Departments:** add, edit, move, retire or delete departments, and set up **practice departments** (with mirrored roles, clean-up and **Reset…**).
-- **Settings:** wording, periods and emails, including the contact shown on the Help page.
+- **Settings:** wording, periods and emails, including the contact shown on the Help page. Starter packs are here too: import one to set PACT up from a file, or export this site's setup. To plan a pack, open the **starter pack builder** (linked there). It runs in your browser and sends nothing anywhere, so people deciding settings can use it without a PACT account.
 - **Records:** retention rules, legal holds, how records leave PACT (PDF/A packages, drop folder, kept in PACT), reasons for withholding in release copies, and **Transfers and disposal**. Anything ever published is a county record.
 - **Email** and **Backups:** check both work. PACT backs up every night.
 :::

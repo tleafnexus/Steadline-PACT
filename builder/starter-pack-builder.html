@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACT starter pack builder</title>
+<link rel="icon" href="data:,">
+<!-- RM-51. One self-contained page: nothing is uploaded or sent anywhere, and it works offline once loaded.
+     The theme code and the pack rules below are copied in from PACT by tools/build-builder.js, so this page
+     checks a pack exactly as PACT's import does. Edit them in PACT, not here, then run that tool. -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f5,#181817);--card:light-dark(#fff,#222220);--ink:light-dark(#151515,#ecece8);--mut:light-dark(#5b5b56,#a6a69f);--line:light-dark(#cfcfca,#3d3d3a);--acc:light-dark(#1d4f7a,#8cc4ff);--onacc:light-dark(#fff,#111);--bad:light-dark(#fde2e4,#4a1a1e);--badt:light-dark(#8a1020,#ffb4ab);--good:light-dark(#dcefe2,#173a2a);--goodt:light-dark(#1d5a33,#b7e4c7);--warn:light-dark(#fff1d6,#3d2e0f);--warnt:light-dark(#5c3b00,#f5d48a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+header.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+header.bar h1{font-size:19px;margin:0;flex:1;min-width:200px}
+main{max-width:1100px;margin:0 auto;padding:16px 20px 120px}
+.lede{color:var(--mut);max-width:780px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 18px;font-size:14px}
+section.part{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px 16px;margin:0 0 16px;scroll-margin-top:70px}
+section.part>h2{font-size:19px;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hint{color:var(--mut);font-size:14px;margin:2px 0 10px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 10px}
+label>input:not([type=checkbox]):not([type=radio]):not([type=color]),label>select,label>textarea{display:block;width:100%;margin-top:3px;font:inherit;font-weight:400;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}.chk input{margin-top:4px;width:17px;height:17px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+button{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 12px;min-height:36px;cursor:pointer}
+button:hover{border-color:var(--ink)}button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}button:disabled{opacity:.55;cursor:not-allowed}
+button.lnk{background:none;border:0;color:var(--acc);text-decoration:underline;padding:4px;min-height:0}h2 button.lnk{font-size:14px;font-weight:400}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;background:var(--bg)}
+.item .head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}.item .head b{font-size:15px}
+.items-empty{color:var(--mut);font-size:14px;margin:0 0 10px}
+.colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px}
+.color{display:grid;grid-template-columns:44px 1fr;gap:2px 10px;align-items:center;font-weight:400}
+.color input[type=color]{width:44px;height:38px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg);grid-row:span 2}
+.color input[type=text]{width:100%;font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.color span{font-weight:600;font-size:14px}.color small{grid-column:2;color:var(--mut);font-size:12.5px;line-height:1.3}
+.note{padding:9px 12px;border-radius:8px;margin:8px 0;font-size:14.5px}.note.bad{background:var(--bad);color:var(--badt)}.note.good{background:var(--good);color:var(--goodt)}.note.warn{background:var(--warn);color:var(--warnt)}
+.note ul{margin:4px 0 0;padding-left:20px}
+.logo-prev{max-height:70px;max-width:240px;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff}
+footer.dl{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+footer.dl .st{flex:1;min-width:220px;font-size:14.5px}
+#problems{margin:0;padding-left:20px;font-size:14px;max-height:120px;overflow:auto}
+/* theme preview: the real screens' look, drawn with the theme's own colors */
+.pv-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin:10px 0}
+.pv{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+.pv .t{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--top);color:var(--topt)}.pv .t b{font-size:16px}.pv .t .sp{flex:1}
+.pv .t .tb{border:1px solid currentColor;border-radius:7px;padding:2px 8px;font-size:12.5px;opacity:.95;position:relative}
+.pv .t .cnt{position:absolute;top:-7px;right:-7px;background:var(--att);color:var(--onatt);border-radius:9px;font-size:11px;padding:0 5px;font-weight:700}
+.pv .b{padding:10px 12px;display:grid;gap:8px}
+.pv .c{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.pv .c h4{margin:0 0 4px;font-size:14px;display:flex;gap:6px;align-items:center}.pv .dot{width:9px;height:9px;border-radius:50%;background:var(--att);display:inline-block}
+.pv .m{color:var(--mut);font-size:12.5px}.pv a{color:var(--acct)}.pv .at{color:var(--attt);font-weight:600;font-size:12.5px}
+.pv .tg{display:inline-block;background:var(--tag);color:var(--tagt);border-radius:999px;font-size:11.5px;padding:0 7px}.pv .dp{display:inline-block;background:var(--dept);color:var(--deptt);border-radius:5px;font-size:11.5px;padding:0 6px;font-weight:600}
+.pv .cc{background:var(--conc);border-radius:6px;padding:4px 8px;font-size:12.5px;font-weight:600}
+.pv .bt{display:flex;gap:6px;flex-wrap:wrap}.pv .bt span{border:1px solid var(--line);background:var(--raised);color:var(--ink);border-radius:7px;padding:3px 9px;font-size:12.5px}.pv .bt .p{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+.pv .dl2{background:var(--raised);border:1px solid var(--line);border-radius:9px;padding:8px 10px}.pv .in{border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--mut);background:var(--card);font-size:12.5px}
+.pv .ok{background:var(--good);color:var(--goodt);border-radius:6px;padding:3px 8px;font-size:12.5px}.pv .wn{background:var(--warn);color:var(--warnt);border:1px solid var(--warnl);border-radius:6px;padding:3px 8px;font-size:12.5px}.pv .er{color:var(--badt);font-size:12.5px}
+.pv .cap{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+/* header sketch */
+.hp{border:1px solid var(--line);border-radius:8px;background:#fff;color:#111;padding:14px 18px;max-width:520px;margin:6px 0 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hp .cl{display:flex;gap:12px;align-items:center;border-bottom:2px solid var(--hac);padding-bottom:6px}.hp .lg{width:42px;height:42px;border:1px dashed #999;border-radius:4px;display:grid;place-items:center;font-size:9px;color:#777;flex:none}
+.hp .md{background:var(--hac);color:#fff;padding:8px 12px;border-radius:4px;display:flex;gap:12px;align-items:center}.hp .md .lg{border-color:#fff;color:#fff}
+.hp .mn{border-bottom:1px solid #bbb;padding-bottom:4px;display:flex;justify-content:space-between;font-size:12px}
+.hp .o{font-size:12px;color:inherit;opacity:.8}.hp .d{font-weight:700;font-size:16px}.hp .ln{height:6px;background:#e5e5e5;border-radius:3px;margin:8px 0 0}.hp .ln.s{width:70%}
+.hp .pg{text-align:right;font-size:11px;color:#666;margin-top:8px}
+@media (max-width:640px){header.bar{position:static}main{padding:12px 12px 140px}section.part{padding:12px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>PACT starter pack builder</h1>
+  <button type="button" id="open">Open a pack…</button><input type="file" id="openFile" accept=".json,application/json" hidden>
+  <button type="button" id="new">Start over</button>
+</header>
+<main>
+  <p class="lede">Plan how your PACT site starts: who you are, your colors, printed headers, unions, document types, retention rules and records settings. Download the starter pack, then a site admin imports it under <b>Admin → Site → Settings → Import a starter pack</b> (or during first-run setup). Every part is optional. Nothing you enter leaves this page: there's no upload, and it works offline.</p>
+  <div id="loaded" role="status" aria-live="polite"></div>
+  <nav class="toc" aria-label="Parts of the pack"><a href="#p-org">Organization</a><a href="#p-theme">Color theme</a><a href="#p-header">Default header</a><a href="#p-unions">Unions</a><a href="#p-types">Document types</a><a href="#p-rules">Retention rules</a><a href="#p-records">Records settings</a></nav>
+  <section class="part" id="p-org"></section>
+  <section class="part" id="p-theme"></section>
+  <section class="part" id="p-header"></section>
+  <section class="part" id="p-unions"></section>
+  <section class="part" id="p-types"></section>
+  <section class="part" id="p-rules"></section>
+  <section class="part" id="p-records"></section>
+</main>
+<footer class="dl" aria-label="Download">
+  <div class="st" id="status" role="status" aria-live="polite"></div>
+  <button type="button" class="pri" id="download">Download starter pack</button>
+</footer>
+<script>
+/*THEME-CORE-START*/
+/* RM-29 color themes. Shared by the page and the server (the server reads this block from index.html), so both work out a theme and check its contrast the same way. */
+const PT=(()=>{
+  const TOK=['bg','card','raised','conc','ink','mut','line','acc','acct','onacc','top','topt','att','attt','onatt','tag','tagt','dept','deptt','good','goodt','warn','warnt','warnl','bad','badt'];
+  const NAMES={bg:'Page',card:'Cards',raised:'Dialogs and buttons',conc:'Soft fill (list headings, chips)',ink:'Text',mut:'Muted text',line:'Borders',acc:'Main buttons',acct:'Links and selected tabs',onacc:'Text on main buttons',top:'Top bar',topt:'Top bar text',att:'Attention (bell count, dots)',attt:'Attention as text',onatt:'Text on attention',tag:'Tags',tagt:'Tag text',dept:'Department tags',deptt:'Department tag text',good:'Good (background)',goodt:'Good (text)',warn:'Warning (background)',warnt:'Warning (text)',warnl:'Warning (border)',bad:'Problem (background)',badt:'Problem (text)'};
+  const BASE=[['primary','Primary','Main buttons, links, selected tabs'],['dark','Dark','Top bar, and the base of dark mode'],['soft','Soft accent','Borders, and main buttons in dark mode'],['attention','Attention','Bell count and waiting-for-you dots'],['tint','Tint','Page background and tags'],['text','Text','Body text']];
+  const isHex=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const hex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+  const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))};
+  const lum=h=>{const c=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+  const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+  // Move fg toward black or white (whichever the backgrounds allow) until it reaches min against every background.
+  const ensure=(fg,bgs,min)=>{const ok=c=>bgs.every(b=>ratio(c,b)>=min);if(ok(fg))return fg;
+    const avg=bgs.reduce((s,b)=>s+lum(b),0)/bgs.length,to=avg>.25?'#000000':'#ffffff';
+    for(let t=.05;t<=1.001;t+=.05){const c=mix(fg,to,t);if(ok(c))return c}return to};
+  const best=(bg,a,b)=>ratio(a,bg)>=ratio(b,bg)?a:b;
+  function derive(B){
+    const L={},D={};
+    L.bg=mix(B.tint,'#ffffff',.5);L.card='#ffffff';L.raised='#ffffff';L.conc=B.tint;
+    L.ink=ensure(B.text,[L.bg,L.card,L.conc],7);L.mut=ensure(mix(B.text,L.bg,.3),[L.bg,L.card,L.conc],4.5);
+    L.line=B.soft;L.acc=ensure(B.primary,[L.bg,L.card],3);L.onacc=best(L.acc,'#ffffff',L.ink);
+    L.acct=ensure(B.primary,[L.bg,L.card,L.conc],4.5);L.top=B.dark;L.topt=ensure(B.tint,[L.top],4.5);
+    L.att=B.attention;L.onatt=best(L.att,'#ffffff','#1a1a1a');L.attt=ensure(mix(B.attention,'#000000',.3),[L.bg,L.card],5.5);
+    L.tag=B.tint;L.tagt=ensure(B.dark,[L.tag],4.5);L.dept=mix(B.soft,'#ffffff',.6);L.deptt=ensure(B.dark,[L.dept],4.5);
+    L.good='#dcefe2';L.goodt='#1d5a33';L.warn='#fff1d6';L.warnt='#5c3b00';L.warnl='#e0b75a';L.bad='#fde2e4';L.badt='#8a1020';
+    D.bg=mix(B.dark,'#121212',.75);D.card=mix(D.bg,B.primary,.25);D.raised=mix(D.bg,B.primary,.36);D.conc=mix(D.bg,B.soft,.14);
+    D.ink=ensure(mix(B.tint,'#ffffff',.4),[D.bg,D.card,D.raised,D.conc],7);D.mut=ensure(mix(D.ink,D.bg,.3),[D.bg,D.card,D.raised,D.conc],4.5);
+    D.line=mix(B.soft,D.bg,.55);D.acc=ensure(B.soft,[D.bg,D.card],3);D.onacc=best(D.acc,D.bg,'#ffffff');
+    D.acct=ensure(mix(B.primary,'#ffffff',.55),[D.bg,D.card,D.raised,D.conc],4.5);D.top=mix(B.dark,'#000000',.3);D.topt=ensure(B.tint,[D.top],4.5);
+    D.att=B.attention;D.onatt=best(D.att,'#ffffff','#1a1a1a');D.attt=ensure(mix(B.attention,'#ffffff',.2),[D.bg,D.card,D.raised],4.5);
+    D.tag=mix(D.bg,B.primary,.55);D.tagt=ensure(B.tint,[D.tag],4.5);D.dept=mix(D.bg,B.soft,.35);D.deptt=ensure(B.tint,[D.dept],4.5);
+    D.good='#173a2a';D.goodt='#b7e4c7';D.warn='#3d2e0f';D.warnt='#f5d48a';D.warnl='#8a6a1f';D.bad='#4a1a1e';D.badt='#ffb4ab';
+    return{light:L,dark:D}}
+  // Every text and control pair the screens use, with the WCAG AA level it must reach.
+  const PAIRS=[['ink','bg',4.5],['ink','card',4.5],['ink','raised',4.5],['ink','conc',4.5],['mut','bg',4.5],['mut','card',4.5],['mut','raised',4.5],['mut','conc',4.5],
+    ['acct','bg',4.5],['acct','card',4.5],['acct','raised',4.5],['onacc','acc',4.5],['acc','bg',3],['acc','raised',3],['topt','top',4.5],['onatt','att',4.5],['attt','bg',4.5],['attt','card',4.5],
+    ['tagt','tag',4.5],['deptt','dept',4.5],['goodt','good',4.5],['warnt','warn',4.5],['badt','bad',4.5],['badt','bg',4.5],['badt','card',4.5],['badt','raised',4.5],['goodt','bg',4.5]];
+  const resolve=t=>{const d=derive(t.base),o=t.over||{};return{light:{...d.light,...(o.light||{})},dark:{...d.dark,...(o.dark||{})}}};
+  function check(r){const bad=[];for(const m of['light','dark'])for(const[f,b,min]of PAIRS){const x=ratio(r[m][f],r[m][b]);if(x<min-1e-6)bad.push({mode:m,fg:f,bg:b,ratio:Math.round(x*100)/100,need:min,text:`${m==='light'?'Light':'Dark'}: ${NAMES[f]} on ${NAMES[b]} is ${(Math.floor(x*10)/10).toFixed(1)}:1, needs ${min}:1`})}return bad}
+  const css=r=>':root{'+TOK.map(k=>`--${k}:light-dark(${r.light[k]},${r.dark[k]})`).join(';')+'}';
+  // Built-in themes can't be edited, only copied.
+  const BUILTIN=[
+    {id:'neutral',name:'Neutral',builtin:true,base:{primary:'#111111',dark:'#1a1a19',soft:'#c4c4bf',attention:'#b3261e',tint:'#f4f4f1',text:'#111111'},
+      over:{light:{bg:'#ffffff',card:'#f4f4f1',raised:'#ffffff',conc:'#d8d8d4',ink:'#111111',mut:'#5d5d58',line:'#c4c4bf',acc:'#111111',acct:'#0b5cad',onacc:'#ffffff',top:'#ffffff',topt:'#111111',att:'#b3261e',onatt:'#ffffff',attt:'#b3261e',tag:'#f4f4f1',tagt:'#5d5d58',dept:'#f6e3d8',deptt:'#7a2e00'},
+        dark:{bg:'#1a1a19',card:'#222220',raised:'#262624',conc:'#2c2c2a',ink:'#ecece8',mut:'#a3a39c',line:'#3d3d3a',acc:'#ecece8',acct:'#8cc4ff',onacc:'#1a1a19',top:'#1a1a19',topt:'#ecece8',att:'#e5534b',onatt:'#1a1a1a',attt:'#ff8a80',tag:'#2c2c2a',tagt:'#c9c9c2',dept:'#3f2a1f',deptt:'#f3c3a5'}}}];
+  // Clean a theme someone saved or imported: six base colors plus any token overrides, all #rrggbb.
+  function clean(t){if(!t||typeof t!=='object')return null;const base={};for(const[k]of BASE){if(!isHex(t.base&&t.base[k]))return null;base[k]=t.base[k].toLowerCase()}
+    const over={light:{},dark:{}};for(const m of['light','dark'])for(const k of TOK){const v=t.over&&t.over[m]&&t.over[m][k];if(isHex(v))over[m][k]=v.toLowerCase()}
+    return{name:String(t.name||'').trim().slice(0,60)||'Custom theme',base,over}}
+  return{TOK,NAMES,BASE,PAIRS,BUILTIN,derive,resolve,check,css,ratio,mix,isHex,clean}})();
+/*THEME-CORE-END*/
+</script>
+<script>
+/*PACK-RULES-START*/
+/* RM-51 starter pack rules, format_version 1. One copy, used by PACT's import (server/starter.js) and,
+   copied in by tools/build-builder.js, by the starter pack builder page (builder/), so both accept
+   and clean a pack the same way. Pure: no database, no browser. check(pack, PT) needs the theme code
+   (PT, from the THEME-CORE block of public/index.html) for the contrast check. See docs/starter-packs.md. */
+const SP = (() => {
+  const FORMAT = 'pact-starter-pack', VERSION = 1;
+  // what a pack can say about the default printed header: the keys of PACT's built-in header (server/defaults.js)
+  // (the same as BUILTIN_HEADER in server/defaults.js; a test keeps them equal)
+  const HEADER_DEFAULTS = { layout: 'classic', accent: '', font: 'arial', logoMode: 'dept', appr: true, toc: true, cover: true, back: 'auto', pgnum: 'cont', pgOf: false, coverDue: false, chgAll: 50, rwPct: 60, duplex: 'double', blankNote: true };
+  const HEADER_KEYS = Object.keys(HEADER_DEFAULTS);
+  const HEADER_CHOICES = {
+    layout: [['classic', 'Classic (binder)'], ['modern', 'Modern band'], ['minimal', 'Minimal']],
+    font: [['arial', 'Arial'], ['calibri', 'Calibri'], ['source', 'Source Sans']],
+    logoMode: [['dept', 'The department’s logo (or the organization’s)'], ['none', 'No logo']],
+    back: [['auto', 'Automatic'], ['always', 'Always'], ['never', 'Never']],
+    pgnum: [['cont', 'Continuous'], ['sec', 'By section'], ['none', 'None']],
+    duplex: [['double', 'Double-sided'], ['single', 'One-sided']],
+  };
+  const TRIGGERS = [['created', 'when it’s created'], ['obsolete', 'when it’s superseded or retired'], ['archived', 'when it’s archived'], ['term_end', 'when an agreement’s term ends']];
+  const ACTIONS = [['transfer', 'Transfer to the archives'], ['destroy', 'Destroy']];
+  const BUILTIN_TYPES = [['sop', 'SOP'], ['policy', 'Policy'], ['training', 'Training guide'], ['reference', 'Reference'], ['other', 'Other'], ['agreement', 'Agreement']];
+  const LIMITS = { org_name: 120, help_contact: 300, logo: 2.2e6, theme_name: 60, union_name: 120, union_code: 30, type_key: 30, type_name: 60, template_secs: 40, template_subs: 60, template_title: 200,
+    rule_name: 120, rule_ref: 200, rule_note: 1000, years: 200, leads: 4, lead_max: 730, package_min: 1, package_max: 120, legal_label: 80, reason: 200, reasons: 40, header_text: 300 };
+  const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const LOGO = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/;
+  const typeKey = v => str(v, LIMITS.type_key).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  function cleanTemplate(t) {
+    if (!t || typeof t !== 'object') return null;
+    const s = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, LIMITS.template_title);
+    const secs = (Array.isArray(t.secs) ? t.secs : []).slice(0, LIMITS.template_secs).map(x => ({ title: s(x && x.title), subs: (Array.isArray(x && x.subs) ? x.subs : []).slice(0, LIMITS.template_subs).map(s).filter(Boolean) })).filter(x => x.title);
+    if (!secs.length && !t.policy) return null;
+    return { policy: !!t.policy, secs };
+  }
+  // The header default, kept to what PACT stores: known keys, plain values, text kept short
+  function cleanHeader(h) {
+    const out = {};
+    for (const [k, v] of Object.entries(h || {})) {
+      if (!HEADER_KEYS.includes(k)) continue;
+      if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) out[k] = typeof v === 'string' ? v.slice(0, LIMITS.header_text) : v;
+    }
+    if (out.accent && !/^#[0-9a-f]{6}$/i.test(out.accent)) delete out.accent;
+    return out;
+  }
+  // check(pack, PT): { errors: [plain-language problems; none means PACT will import it], clean: the pack as PACT reads it }
+  function check(p, PT) {
+    const errors = [], c = {};
+    if (!p || typeof p !== 'object' || Array.isArray(p) || p.format !== FORMAT) return { errors: ['This isn’t a PACT starter pack (its “format” should be “pact-starter-pack”).'], clean: null };
+    if (Number(p.format_version) !== VERSION) return { errors: ['This starter pack was made by a newer PACT. Update PACT, then try again.'], clean: null };
+    if (p.name !== undefined) c.name = str(p.name, 120);
+    if (p.org_name !== undefined) c.org_name = str(p.org_name, LIMITS.org_name);
+    if (p.help_contact !== undefined) c.help_contact = str(p.help_contact, LIMITS.help_contact);
+    if (p.logo) { if (typeof p.logo !== 'string' || !LOGO.test(p.logo) || p.logo.length > LIMITS.logo) errors.push('The logo isn’t a PNG, JPEG or WebP picture (or it’s over 1.5 MB).'); else c.logo = p.logo; }
+    if (p.theme) {
+      const t = PT.clean(p.theme);
+      if (!t) errors.push('The theme needs six colors, each written like #1d4f7a.');
+      else { const bad = PT.check(PT.resolve(t)); if (bad.length) errors.push(`People couldn’t read the theme (${bad.length} color pair${bad.length === 1 ? '' : 's'} below WCAG AA).`); else c.theme = t; }
+    }
+    if (p.header_default && typeof p.header_default === 'object' && !Array.isArray(p.header_default)) { const h = cleanHeader(p.header_default); if (Object.keys(h).length) c.header_default = h; }
+    if (Array.isArray(p.unions)) c.unions = p.unions.map(u => ({ name: str(u && u.name, LIMITS.union_name), code: str(u && u.code, LIMITS.union_code) }))
+      .filter((u, i, all) => u.name && all.findIndex(x => x.name.toLowerCase() === u.name.toLowerCase()) === i);
+    if (Array.isArray(p.doc_types)) {
+      c.doc_types = [];
+      for (const t of p.doc_types) {
+        const key = typeKey(t && t.key), name = str(t && t.name, LIMITS.type_name);
+        if (!key || !name) { errors.push(`Each document type needs a key and a name${name ? ` (“${name}” has no key)` : ''}.`); continue; }
+        if (BUILTIN_TYPES.some(b => b[0] === key)) { errors.push(`“${key}” is one of PACT’s own document types; give “${name}” another key.`); continue; }
+        if (c.doc_types.some(x => x.key === key)) { errors.push(`Two document types use the key “${key}”.`); continue; }
+        c.doc_types.push({ key, name, visibility: t.visibility === 'department' ? 'department' : 'all', template: cleanTemplate(t.template) });
+      }
+    }
+    if (Array.isArray(p.retention_rules)) {
+      c.retention_rules = [];
+      for (const r of p.retention_rules) {
+        const name = str(r && r.name, LIMITS.rule_name);
+        if (!name) { errors.push('Each retention rule needs a name.'); continue; }
+        if (c.retention_rules.some(x => x.name.toLowerCase() === name.toLowerCase())) { errors.push(`Two retention rules are called “${name}”.`); continue; }
+        if (!TRIGGERS.some(x => x[0] === r.trigger) || !ACTIONS.some(x => x[0] === r.action)) { errors.push(`The rule “${name}” needs a trigger (created, obsolete, archived or term_end) and an action (transfer or destroy).`); continue; }
+        if (!r.permanent && !(Number.isInteger(r.years) && r.years >= 0 && r.years <= LIMITS.years)) { errors.push(`The rule “${name}” needs a number of years to keep (0 to ${LIMITS.years}), or to be permanent.`); continue; }
+        if (r.after_years != null && r.after_years !== '' && !(Number.isInteger(r.after_years) && r.after_years >= 0 && r.after_years <= LIMITS.years)) { errors.push(`The rule “${name}” has a delay that isn’t a whole number of years.`); continue; }
+        c.retention_rules.push({ name, ref: str(r.ref, LIMITS.rule_ref), permanent: !!r.permanent, years: r.permanent ? null : r.years, trigger: r.trigger, action: r.action,
+          after_years: Number.isInteger(r.after_years) ? r.after_years : null, note: str(r.note, LIMITS.rule_note),
+          doc_types: Array.isArray(r.doc_types) ? [...new Set(r.doc_types.map(x => typeKey(x)).filter(Boolean))] : [], memos: !!r.memos });
+      }
+      if (c.retention_rules.filter(r => r.memos).length > 1) errors.push('Only one retention rule can be the rule for memos.');
+    }
+    if (p.records && typeof p.records === 'object' && !Array.isArray(p.records)) {
+      const x = {}, R = p.records;
+      if (Array.isArray(R.leads)) { const L = R.leads.map(Number); if (L.some(n => !(Number.isInteger(n) && n > 0 && n <= LIMITS.lead_max))) errors.push(`Reminder lead times are whole days from 1 to ${LIMITS.lead_max}.`); x.leads = [...new Set(L.filter(n => Number.isInteger(n) && n > 0 && n <= LIMITS.lead_max))].slice(0, LIMITS.leads); }
+      if (R.package_months !== undefined) { if (!(Number.isInteger(R.package_months) && R.package_months >= LIMITS.package_min && R.package_months <= LIMITS.package_max)) errors.push(`Superseded-version packages are offered every ${LIMITS.package_min} to ${LIMITS.package_max} months.`); else x.package_months = R.package_months; }
+      if (typeof R.legal_required === 'boolean') x.legal_required = R.legal_required;
+      if (R.legal_label) x.legal_label = str(R.legal_label, LIMITS.legal_label);
+      if (Array.isArray(R.release_reasons)) x.release_reasons = [...new Set(R.release_reasons.map(v => str(v, LIMITS.reason)).filter(Boolean))].slice(0, LIMITS.reasons);
+      if (typeof R.include_data === 'boolean') x.include_data = R.include_data;
+      if (Object.keys(x).length) c.records = x;
+    }
+    return { errors, clean: c };
+  }
+  return { FORMAT, VERSION, HEADER_DEFAULTS, HEADER_KEYS, HEADER_CHOICES, TRIGGERS, ACTIONS, BUILTIN_TYPES, LIMITS, cleanTemplate, cleanHeader, check };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = SP;
+/*PACK-RULES-END*/
+</script>
+<script>
+/*BUILDER-CORE-START*/
+// The pack as it will be downloaded: the page's working copy, tidied, with every field PACT doesn't
+// know kept as it is. Pure, so the tests run it too (test/builder.test.js).
+function packFrom(P,SP,PT){
+  const p=JSON.parse(JSON.stringify(P||{}));
+  for(const k of ['name','org_name','help_contact'])if(typeof p[k]==='string'){p[k]=p[k].trim();if(!p[k])delete p[k]}
+  if(!p.logo)delete p.logo;if(!p.theme)delete p.theme;
+  if(p.header_default&&!Object.keys(p.header_default).length)delete p.header_default;
+  for(const k of ['unions','doc_types','retention_rules'])if(Array.isArray(p[k])&&!p[k].length)delete p[k];
+  if(p.records===null)delete p.records;
+  // the documented order first, then anything else the pack had, as it was
+  const out={format:SP.FORMAT,format_version:SP.VERSION};
+  for(const k of ['name','org_name','help_contact','logo','theme','header_default','unions','doc_types','retention_rules','records'])if(p[k]!==undefined)out[k]=p[k];
+  for(const k of Object.keys(p))if(!(k in out))out[k]=p[k];
+  return {pack:out,errors:SP.check(out,PT).errors};
+}
+// Starting sections, written one per line; a line starting with a space, "-" or "•" is a subsection of the one above
+function tplToText(t){return t&&Array.isArray(t.secs)?t.secs.map(s=>[s.title,...(s.subs||[]).map(x=>'  - '+x)].join('\n')).join('\n'):''}
+function textToSecs(txt){const secs=[];for(const raw of String(txt||'').split('\n')){if(!raw.trim())continue;const sub=/^(\s+|\s*[-•*]\s*)/.test(raw)&&secs.length,t=raw.replace(/^\s*[-•*]?\s*/,'').trim();if(!t)continue;if(sub)secs[secs.length-1].subs.push(t);else secs.push({title:t,subs:[]})}return secs}
+const slug=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30);
+/*BUILDER-CORE-END*/
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts=(L,v)=>L.map(([k,l])=>`<option value="${esc(k)}"${String(v)===String(k)?' selected':''}>${esc(l)}</option>`).join('');
+const PRESETS=[
+  {name:'Harbor',base:{primary:'#1d4f7a',dark:'#0f2a44',soft:'#9fb3c8',attention:'#c2410c',tint:'#eaf1f8',text:'#1c2430'}},
+  {name:'Forest',base:{primary:'#2f6b3f',dark:'#18331f',soft:'#a9c4ae',attention:'#b45309',tint:'#edf4ee',text:'#1d261f'}},
+  {name:'Mesa',base:{primary:'#9a3412',dark:'#3b1d12',soft:'#d6b8a6',attention:'#1d4ed8',tint:'#f8efe8',text:'#2a1d17'}},
+  {name:'Plum',base:{primary:'#6b2d6b',dark:'#2c1230',soft:'#c7aecb',attention:'#c2410c',tint:'#f4edf5',text:'#241a26'}},
+  ...PT.BUILTIN.map(t=>({name:t.name,base:t.base,over:t.over}))];
+let P,dirty=false;
+const fresh=()=>({format:SP.FORMAT,format_version:SP.VERSION,name:''});
+const touch=()=>{dirty=true;refresh()};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+/* ----- Organization ----- */
+function renderOrg(){$('#p-org').innerHTML=`<h2>Organization</h2><p class="hint">Shown on the sign-in page, in emails and as the author of PDFs.</p>
+  <div class="grid"><label>What to call this pack<input id="fName" value="${esc(P.name||'')}" maxlength="120" placeholder="For example: Example County setup"></label>
+  <label>Organization name<input id="fOrg" value="${esc(P.org_name||'')}" maxlength="${SP.LIMITS.org_name}" placeholder="For example: Example County"></label></div>
+  <label>Who to contact with questions about PACT<input id="fHelp" value="${esc(P.help_contact||'')}" maxlength="${SP.LIMITS.help_contact}" placeholder="For example: Records office, ext. 1234"></label>
+  <label for="fLogo">Logo, used on printed headers when a department has none (PNG, JPEG or WebP, up to 1.5 MB)</label>
+  <div class="row">${P.logo?`<img class="logo-prev" src="${esc(P.logo)}" alt="The logo in this pack">`:''}<input type="file" id="fLogo" accept="image/png,image/jpeg,image/webp">${P.logo?'<button type="button" class="lnk" id="rmLogo">Remove the logo</button>':''}</div><div id="eLogo"></div>`;
+  $('#fName').oninput=e=>{P.name=e.target.value;touch()};$('#fOrg').oninput=e=>{P.org_name=e.target.value;touch()};$('#fHelp').oninput=e=>{P.help_contact=e.target.value;touch()};
+  $('#fLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;$('#eLogo').innerHTML='';
+    if(!/^image\/(png|jpeg|webp)$/.test(f.type)){$('#eLogo').innerHTML='<p class="note bad">Choose a PNG, JPEG or WebP picture.</p>';return}
+    const r=new FileReader();r.onload=()=>{if(String(r.result).length>SP.LIMITS.logo){$('#eLogo').innerHTML='<p class="note bad">That picture is over 1.5 MB. Choose a smaller one.</p>';return}P.logo=r.result;touch();renderOrg()};r.readAsDataURL(f)};
+  if($('#rmLogo'))$('#rmLogo').onclick=()=>{delete P.logo;touch();renderOrg()}}
+
+/* ----- Color theme ----- */
+function renderTheme(){const t=P.theme,el=$('#p-theme');
+  if(!t){el.innerHTML=`<h2>Color theme</h2><p class="hint">Six colors; PACT works out the rest for light and dark mode, and checks that everything can be read (WCAG AA).</p><p class="items-empty">No theme in this pack: the site keeps its own.</p>
+    <div class="row">Start from ${PRESETS.map((x,i)=>`<button type="button" data-pre="${i}">${esc(x.name)}</button>`).join('')}</div>`;
+    el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const x=PRESETS[+b.dataset.pre];P.theme={name:P.org_name?P.org_name.trim().slice(0,60):x.name,base:{...x.base},over:x.over?JSON.parse(JSON.stringify(x.over)):{light:{},dark:{}}};touch();renderTheme();renderHeader()});return}
+  t.base=t.base||{};t.over=t.over||{light:{},dark:{}};
+  const nOver=['light','dark'].reduce((n,m)=>n+Object.keys((t.over||{})[m]||{}).length,0);
+  el.innerHTML=`<h2>Color theme <button type="button" class="lnk" id="rmTheme">Leave the theme out</button></h2><p class="hint">Six colors; PACT works out the rest for light and dark mode. The preview below uses PACT's own screens' colors, and the pack can't be downloaded with a theme people couldn't read.</p>
+    <label>Theme name<input id="tName" value="${esc(t.name||'')}" maxlength="${SP.LIMITS.theme_name}"></label>
+    <div class="colors">${PT.BASE.map(([k,l,d])=>`<div class="color"><input type="color" data-c="${k}" value="${esc(PT.isHex(t.base[k])?t.base[k]:'#888888')}" aria-label="${esc(l)} color"><span>${esc(l)}</span><input type="text" data-ct="${k}" value="${esc(t.base[k]||'')}" aria-label="${esc(l)} color, as #rrggbb" maxlength="7" spellcheck="false"><small>${esc(d)}</small></div>`).join('')}</div>
+    ${nOver?`<p class="note warn">This theme also sets ${nOver} exact color${nOver===1?'':'s'} of its own, which win over the six above. <button type="button" class="lnk" id="dropOver">Use only the six colors</button></p>`:''}
+    <div class="row" style="margin-top:6px">Or start again from ${PRESETS.map((x,i)=>`<button type="button" data-pre="${i}">${esc(x.name)}</button>`).join('')}</div>
+    <div id="contrast"></div><div class="pv-wrap" id="preview"></div>`;
+  $('#rmTheme').onclick=()=>{delete P.theme;touch();renderTheme()};
+  $('#tName').oninput=e=>{t.name=e.target.value;touch()};
+  el.querySelectorAll('[data-c]').forEach(i=>i.oninput=()=>{t.base[i.dataset.c]=i.value;el.querySelector(`[data-ct="${i.dataset.c}"]`).value=i.value;touch()});
+  el.querySelectorAll('[data-ct]').forEach(i=>i.oninput=()=>{const v=i.value.trim();t.base[i.dataset.ct]=v;if(PT.isHex(v))el.querySelector(`[data-c="${i.dataset.ct}"]`).value=v;touch()});
+  if($('#dropOver'))$('#dropOver').onclick=()=>{t.over={light:{},dark:{}};touch();renderTheme()};
+  el.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const x=PRESETS[+b.dataset.pre];t.base={...x.base};t.over=x.over?JSON.parse(JSON.stringify(x.over)):{light:{},dark:{}};touch();renderTheme();renderHeader()});
+  drawTheme()}
+function drawTheme(){const t=P.theme;if(!t||!$('#preview'))return;const c=PT.clean(t);
+  if(!c){$('#contrast').innerHTML='<p class="note bad">Each of the six colors needs to be written like #1d4f7a.</p>';$('#preview').innerHTML='';return}
+  const r=PT.resolve(c),bad=PT.check(r);
+  $('#contrast').innerHTML=bad.length?`<div class="note bad"><b>People couldn't read ${bad.length} color pair${bad.length===1?'':'s'}</b> (below WCAG AA). Adjust the colors until this goes away:<ul>${bad.slice(0,12).map(b=>`<li>${esc(b.text)}</li>`).join('')}${bad.length>12?`<li>and ${bad.length-12} more</li>`:''}</ul></div>`:'<p class="note good">Every text and control color passes WCAG AA, in light and dark mode.</p>';
+  const vars=m=>PT.TOK.map(k=>`--${k}:${r[m][k]}`).join(';');
+  const screen=m=>`<div class="pv" style="${vars(m)}" aria-label="Preview in ${m} mode"><div class="t"><b>PACT</b><span class="sp"></span><span class="tb">🔔<span class="cnt">3</span></span><span class="tb">Documents</span><span class="tb">Admin</span></div>
+    <div class="b"><div class="cap">${m==='light'?'Light':'Dark'} mode</div>
+      <div class="c"><h4><span class="dot"></span>Needs attention</h4><div><a href="#p-theme" onclick="return false">2 documents need your approval</a></div><div class="at">Review due in 5 days</div></div>
+      <div class="c"><div class="cc">Policies</div><div style="margin-top:4px"><a href="#p-theme" onclick="return false">Public Records Requests</a> <span class="dp">ADM</span> <span class="tg">published</span></div><div class="m">Updated Monday · next review in March</div></div>
+      <div class="dl2"><b>New document</b><div class="in" style="margin:4px 0">Title</div><div class="wn">This section is department only.</div><div class="er" style="margin:3px 0">Give the document a title.</div><div class="bt"><span>Cancel</span><span class="p">Create</span></div></div>
+      <div class="ok">Saved.</div></div></div>`;
+  $('#preview').innerHTML=screen('light')+screen('dark')}
+
+/* ----- Default header ----- */
+function renderHeader(){const h=P.header_default,el=$('#p-header'),HC=SP.HEADER_CHOICES;
+  if(!h||!Object.keys(h).length){el.innerHTML=`<h2>Default header</h2><p class="hint">How printed documents and PDFs look, for every department that hasn't chosen its own. Admins can still change it in PACT under Admin → Branding.</p><p class="items-empty">No default header in this pack: the site keeps its own.</p><button type="button" id="addHead">Set a default header</button>`;
+    $('#addHead').onclick=()=>{P.header_default={...SP.HEADER_DEFAULTS};touch();renderHeader()};return}
+  const v=k=>h[k]!==undefined?h[k]:SP.HEADER_DEFAULTS[k],sel=(k,l)=>`<label>${l}<select data-h="${k}">${opts(HC[k],v(k))}</select></label>`,chk=(k,l)=>`<label class="chk"><input type="checkbox" data-hb="${k}"${v(k)?' checked':''}> <span>${l}</span></label>`;
+  const theme=P.theme&&PT.clean(P.theme),pri=theme?PT.resolve(theme).light.acc:'#1d4f7a';
+  el.innerHTML=`<h2>Default header <button type="button" class="lnk" id="rmHead">Leave the header out</button></h2><p class="hint">How printed documents and PDFs look, for every department that hasn't chosen its own.</p>
+    <div id="hprev"></div>
+    <div class="grid">${sel('layout','Layout')}${sel('font','Page font')}
+      <label>Accent color<span class="row" style="font-weight:400;margin-top:3px"><input type="color" id="hAcc" value="${esc(v('accent')||pri)}"${v('accent')?'':' disabled'} aria-label="Accent color"><span class="chk" style="margin:0"><input type="checkbox" id="hAccT"${v('accent')?'':' checked'}> <span>Use the theme's main color</span></span></span></label>
+      ${sel('logoMode','Logo')}${sel('back','Blank back page')}${sel('pgnum','Page numbers')}${sel('duplex','Printed')}
+      <label>Shade a whole paragraph as changed when over (%)<input type="number" data-hn="chgAll" min="0" max="100" step="5" value="${esc(v('chgAll'))}"></label>
+      <label>Mark a section “rewritten” when over (%)<input type="number" data-hn="rwPct" min="10" max="100" step="5" value="${esc(v('rwPct'))}"></label></div>
+    <div class="grid">${chk('appr','Approval line')}${chk('toc','Table of contents')}${chk('cover','Cover page')}${chk('pgOf','“of N” in page numbers')}${chk('coverDue','Next review due on the cover')}${chk('blankNote','A note on intentionally blank pages')}</div>`;
+  $('#rmHead').onclick=()=>{delete P.header_default;touch();renderHeader()};
+  el.querySelectorAll('[data-h]').forEach(s=>s.onchange=()=>{h[s.dataset.h]=s.value;touch();sketch()});
+  el.querySelectorAll('[data-hb]').forEach(c=>c.onchange=()=>{h[c.dataset.hb]=c.checked;touch();sketch()});
+  el.querySelectorAll('[data-hn]').forEach(n=>n.oninput=()=>{const x=Number(n.value);if(Number.isFinite(x))h[n.dataset.hn]=x;touch()});
+  $('#hAccT').onchange=e=>{$('#hAcc').disabled=e.target.checked;h.accent=e.target.checked?'':$('#hAcc').value;touch();sketch()};
+  $('#hAcc').oninput=e=>{h.accent=e.target.value;touch();sketch()};
+  sketch()}
+function sketch(){const h=P.header_default;if(!h||!$('#hprev'))return;const v=k=>h[k]!==undefined?h[k]:SP.HEADER_DEFAULTS[k];
+  const theme=P.theme&&PT.clean(P.theme),acc=v('accent')||(theme?PT.resolve(theme).light.acc:'#1d4f7a');
+  const font={arial:'Arial,Helvetica,sans-serif',calibri:'Calibri,Carlito,sans-serif',source:'"Source Sans 3","Source Sans Pro",sans-serif'}[v('font')]||'sans-serif';
+  const org=esc((P.org_name||'').trim()||'Your organization'),lg=v('logoMode')==='none'?'':`<div class="lg">${P.logo?`<img src="${esc(P.logo)}" alt="" style="max-width:40px;max-height:40px">`:'logo'}</div>`;
+  const top=v('layout')==='modern'?`<div class="md">${lg}<div><div class="o">${org}</div><div class="d">Policy: Public Records Requests</div></div></div>`:v('layout')==='minimal'?`<div class="mn"><span>${org}</span><span>Policy: Public Records Requests</span></div><div class="d" style="margin-top:8px">1. Purpose</div>`:`<div class="cl">${lg}<div><div class="o">${org}</div><div class="d">Policy: Public Records Requests</div></div></div>`;
+  const pg=v('pgnum')==='none'?'':`<div class="pg">Page ${v('pgnum')==='sec'?'1-1':'1'}${v('pgOf')?' of 12':''}</div>`;
+  $('#hprev').innerHTML=`<div class="hp" style="--hac:${esc(acc)};font-family:${font}" aria-label="A sketch of the printed header">${top}<div class="ln"></div><div class="ln s"></div>${v('appr')?'<div class="pg" style="text-align:left">Approved by: Director, on January 6</div>':''}${pg}</div>`}
+
+/* ----- Unions ----- */
+function renderUnions(){const L=P.unions=Array.isArray(P.unions)?P.unions:[],el=$('#p-unions');
+  el.innerHTML=`<h2>Unions</h2><p class="hint">The employee unions whose agreements PACT keeps. Ones the site already has (by name) are left as they are.</p>
+    ${L.length?L.map((u,i)=>`<div class="item"><div class="grid"><label>Name<input data-u="${i}" data-k="name" value="${esc(u&&u.name||'')}" maxlength="${SP.LIMITS.union_name}"></label><label>Code or local number (optional)<input data-u="${i}" data-k="code" value="${esc(u&&u.code||'')}" maxlength="${SP.LIMITS.union_code}"></label></div><button type="button" class="lnk" data-urm="${i}">Remove this union</button></div>`).join(''):'<p class="items-empty">No unions in this pack.</p>'}
+    <button type="button" id="addU">Add a union</button>`;
+  el.querySelectorAll('[data-u]').forEach(x=>x.oninput=()=>{const u=L[+x.dataset.u]=L[+x.dataset.u]||{};u[x.dataset.k]=x.value;touch()});
+  el.querySelectorAll('[data-urm]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.urm,1);touch();renderUnions()});
+  $('#addU').onclick=()=>{L.push({name:'',code:''});touch();renderUnions();const x=el.querySelectorAll('[data-k=name]');x[x.length-1].focus()}}
+
+/* ----- Document types ----- */
+function renderTypes(){const L=P.doc_types=Array.isArray(P.doc_types)?P.doc_types:[],el=$('#p-types');
+  el.innerHTML=`<h2>Document types</h2><p class="hint">PACT already has ${SP.BUILTIN_TYPES.map(x=>x[1]).join(', ')}. Add your own, each with starting sections if you like: a new document of that type opens with them.</p>
+    ${L.length?L.map((t,i)=>{t=t||{};return`<div class="item"><div class="grid"><label>Name<input data-t="${i}" data-k="name" value="${esc(t.name||'')}" maxlength="${SP.LIMITS.type_name}" placeholder="For example: Bulletin"></label>
+      <label>Key (letters, digits, - and _)<input data-t="${i}" data-k="key" value="${esc(t.key||'')}" maxlength="${SP.LIMITS.type_key}" spellcheck="false"${t.key&&t.key!==slug(t.name)?' data-own="1"':''}></label>
+      <label>Who can read one once it's published<select data-t="${i}" data-k="visibility">${opts([['all','Everyone with a PACT account'],['department','Its department only']],t.visibility==='department'?'department':'all')}</select></label></div>
+      <label>Starting sections (optional): one per line; start a line with “-” for a subsection of the section above<textarea data-tt="${i}" rows="4" placeholder="Purpose&#10;- Purpose&#10;Procedure&#10;- Steps">${esc(tplToText(t.template))}</textarea></label>
+      <label class="chk"><input type="checkbox" data-tp="${i}"${t.template&&t.template.policy?' checked':''}> <span>Starts with the policy header block (policy number, effective date)</span></label>
+      <button type="button" class="lnk" data-trm="${i}">Remove this type</button></div>`}).join(''):'<p class="items-empty">No extra document types in this pack.</p>'}
+    <button type="button" id="addT">Add a document type</button>`;
+  el.querySelectorAll('[data-t]').forEach(x=>x[x.tagName==='SELECT'?'onchange':'oninput']=()=>{const t=L[+x.dataset.t];
+    if(x.dataset.k==='key'){t.key=x.value;x.dataset.own=x.value?'1':''}
+    else{t[x.dataset.k]=x.value;if(x.dataset.k==='name'){const k=el.querySelector(`[data-t="${x.dataset.t}"][data-k=key]`);if(!k.dataset.own){t.key=slug(x.value);k.value=t.key}}}
+    touch();if(x.dataset.k==='key'||x.dataset.k==='name')renderRules(true)});
+  const setTpl=i=>{const t=L[i],secs=textToSecs(el.querySelector(`[data-tt="${i}"]`).value),pol=el.querySelector(`[data-tp="${i}"]`).checked;
+    if(!secs.length&&!pol){delete t.template}else t.template={...(t.template&&typeof t.template==='object'?t.template:{}),policy:pol,secs};touch()};
+  el.querySelectorAll('[data-tt]').forEach(x=>x.oninput=()=>setTpl(+x.dataset.tt));el.querySelectorAll('[data-tp]').forEach(x=>x.onchange=()=>setTpl(+x.dataset.tp));
+  el.querySelectorAll('[data-trm]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.trm,1);touch();renderTypes();renderRules(true)});
+  $('#addT').onclick=()=>{L.push({key:'',name:'',visibility:'all'});touch();renderTypes();const x=el.querySelectorAll('[data-k=name]');x[x.length-1].focus()}}
+
+/* ----- Retention rules ----- */
+function renderRules(keepFocus){const L=P.retention_rules=Array.isArray(P.retention_rules)?P.retention_rules:[],el=$('#p-rules');
+  if(keepFocus&&el.contains(document.activeElement))return;
+  const types=[...SP.BUILTIN_TYPES,...(P.doc_types||[]).filter(t=>t&&t.key&&t.name).map(t=>[String(t.key).toLowerCase(),t.name])];
+  el.innerHTML=`<h2>Retention rules</h2><p class="hint">From your state's records retention schedule: how long each kind of record is kept, what starts the clock, and what happens after. Each rule becomes the default for the document types you tick (ones that don't have a rule yet). Rules the site already has (by name) are left as they are.</p>
+    ${L.length?L.map((r,i)=>{r=r||{};const dt=Array.isArray(r.doc_types)?r.doc_types:[];return`<div class="item"><div class="head"><b>${esc(r.name||'New rule')}</b><button type="button" class="lnk" data-rrm="${i}">Remove</button></div>
+      <div class="grid"><label>Name<input data-r="${i}" data-k="name" value="${esc(r.name||'')}" maxlength="${SP.LIMITS.rule_name}" placeholder="For example: Policies and procedures"></label>
+        <label>Schedule reference<input data-r="${i}" data-k="ref" value="${esc(r.ref||'')}" maxlength="${SP.LIMITS.rule_ref}" placeholder="The item number in the state's schedule"></label>
+        <label>Keep<select data-r="${i}" data-k="permanent">${opts([['no','For a number of years'],['yes','Permanently']],r.permanent?'yes':'no')}</select></label>
+        <label${r.permanent?' hidden':''}>Years to keep<input type="number" min="0" max="${SP.LIMITS.years}" step="1" data-r="${i}" data-k="years" value="${esc(Number.isInteger(r.years)?r.years:'')}"></label>
+        <label>Counting from<select data-r="${i}" data-k="trigger">${r.trigger?'':'<option value="" selected disabled>Choose…</option>'}${opts(SP.TRIGGERS,r.trigger)}</select></label>
+        <label>Then<select data-r="${i}" data-k="action">${r.action?'':'<option value="" selected disabled>Choose…</option>'}${opts(SP.ACTIONS,r.action)}</select></label>
+        <label>Wait before that (years, optional)<input type="number" min="0" max="${SP.LIMITS.years}" step="1" data-r="${i}" data-k="after_years" value="${esc(Number.isInteger(r.after_years)?r.after_years:'')}"></label></div>
+      <label>Note (optional)<input data-r="${i}" data-k="note" value="${esc(r.note||'')}" maxlength="${SP.LIMITS.rule_note}"></label>
+      <fieldset style="border:0;padding:0;margin:0 0 6px"><legend style="font-size:14px;font-weight:600">The default rule for</legend><div class="row">${types.map(([k,n])=>`<label class="chk" style="margin:0 10px 0 0"><input type="checkbox" data-rt="${i}" value="${esc(k)}"${dt.map(x=>String(x).toLowerCase()).includes(k)?' checked':''}> <span>${esc(n)}</span></label>`).join('')}
+        <label class="chk" style="margin:0"><input type="checkbox" data-rm="${i}"${r.memos?' checked':''}> <span>Memos</span></label></div></fieldset></div>`}).join(''):'<p class="items-empty">No retention rules in this pack. PACT will remind the site to add some.</p>'}
+    <button type="button" id="addR">Add a retention rule</button>`;
+  const num=v=>v===''?null:Number(v);
+  el.querySelectorAll('[data-r]').forEach(x=>x[x.tagName==='SELECT'?'onchange':'oninput']=()=>{const r=L[+x.dataset.r],k=x.dataset.k;
+    if(k==='permanent'){r.permanent=x.value==='yes';if(r.permanent)r.years=null;touch();renderRules();return}
+    if(k==='years'||k==='after_years'){const n=num(x.value);r[k]=n===null?null:(Number.isInteger(n)?n:x.value)}else r[k]=x.value;
+    if(k==='name')x.closest('.item').querySelector('.head b').textContent=x.value||'New rule';touch()});
+  el.querySelectorAll('[data-rt]').forEach(c=>c.onchange=()=>{const r=L[+c.dataset.rt];r.doc_types=[...el.querySelectorAll(`[data-rt="${c.dataset.rt}"]:checked`)].map(x=>x.value);touch()});
+  el.querySelectorAll('[data-rm]').forEach(c=>c.onchange=()=>{const me=+c.dataset.rm;L.forEach((r,i)=>{if(!r)return;if(i===me)r.memos=c.checked;else if(c.checked)r.memos=false});touch();renderRules()}); // one rule for memos
+  el.querySelectorAll('[data-rrm]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.rrm,1);touch();renderRules()});
+  $('#addR').onclick=()=>{L.push({name:'',ref:'',permanent:false,years:null,trigger:'obsolete',action:'transfer',after_years:null,note:'',doc_types:[],memos:false});touch();renderRules();const x=el.querySelectorAll('[data-k=name]');x[x.length-1].focus()}}
+
+/* ----- Records settings ----- */
+function renderRecords(){const R=P.records,el=$('#p-records');
+  if(!R||typeof R!=='object'){el.innerHTML=`<h2>Records settings</h2><p class="hint">Reminders before records are due, superseded-version packages, Legal's approval of disposal, and reasons for withholding parts of a release.</p><p class="items-empty">No records settings in this pack: the site keeps its own.</p><button type="button" id="addRec">Set records settings</button>`;
+    $('#addRec').onclick=()=>{P.records={leads:[90,30],package_months:12,legal_required:true,legal_label:'Legal approval',release_reasons:[],include_data:true};touch();renderRecords()};return}
+  el.innerHTML=`<h2>Records settings <button type="button" class="lnk" id="rmRec">Leave these out</button></h2><p class="hint">PACT's records officer can change any of these later under Admin → Records.</p>
+    <div class="grid"><label>Remind this many days before a record is due (up to ${SP.LIMITS.leads}, separated by commas)<input id="rLeads" value="${esc((R.leads||[]).join(', '))}" inputmode="numeric"></label>
+      <label>Offer a package of superseded versions every (months)<input type="number" id="rPkg" min="${SP.LIMITS.package_min}" max="${SP.LIMITS.package_max}" step="1" value="${esc(R.package_months!=null?R.package_months:'')}"></label>
+      <label>What Legal's approval is called<input id="rLegalL" value="${esc(R.legal_label||'')}" maxlength="${SP.LIMITS.legal_label}" placeholder="Legal approval"></label></div>
+    <label class="chk"><input type="checkbox" id="rLegal"${R.legal_required!==false?' checked':''}> <span>Legal approves before records are destroyed or transferred</span></label>
+    <label class="chk"><input type="checkbox" id="rData"${R.include_data!==false?' checked':''}> <span>Include the data file (JSON) in records packages, beside the PDFs</span></label>
+    <label>Reasons for withholding parts of a release, one per line<textarea id="rReasons" rows="4" placeholder="Personal information">${esc((R.release_reasons||[]).join('\n'))}</textarea></label>`;
+  $('#rmRec').onclick=()=>{delete P.records;touch();renderRecords()};
+  $('#rLeads').oninput=e=>{R.leads=e.target.value.split(/[,\s]+/).filter(Boolean).map(Number);touch()};
+  $('#rPkg').oninput=e=>{R.package_months=e.target.value===''?undefined:Number(e.target.value);touch()};
+  $('#rLegalL').oninput=e=>{R.legal_label=e.target.value;touch()};
+  $('#rLegal').onchange=e=>{R.legal_required=e.target.checked;touch()};$('#rData').onchange=e=>{R.include_data=e.target.checked;touch()};
+  $('#rReasons').oninput=e=>{R.release_reasons=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);touch()}}
+
+/* ----- the whole page ----- */
+function renderAll(){renderOrg();renderTheme();renderHeader();renderUnions();renderTypes();renderRules();renderRecords();refresh()}
+function refresh(){drawTheme();const {pack,errors}=packFrom(P,SP,PT),parts=[];
+  if(pack.org_name)parts.push('organization');if(pack.logo)parts.push('logo');if(pack.theme)parts.push('theme');if(pack.header_default)parts.push('header');
+  if(pack.unions)parts.push(`${pack.unions.length} union${pack.unions.length===1?'':'s'}`);if(pack.doc_types)parts.push(`${pack.doc_types.length} document type${pack.doc_types.length===1?'':'s'}`);
+  if(pack.retention_rules)parts.push(`${pack.retention_rules.length} retention rule${pack.retention_rules.length===1?'':'s'}`);if(pack.records)parts.push('records settings');
+  $('#status').innerHTML=errors.length?`<b>Fix ${errors.length===1?'this':'these'} before downloading:</b><ul id="problems">${errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:parts.length?`Ready: ${esc(parts.join(', '))}.`:'Nothing in the pack yet. Fill in any part above.';
+  $('#download').disabled=!!errors.length||!parts.length}
+$('#download').onclick=()=>{const {pack,errors}=packFrom(P,SP,PT);if(errors.length)return;
+  const name=String(pack.name||pack.org_name||'PACT').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim()||'PACT';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)+'\n'],{type:'application/json'}));a.download=`${name} starter pack.json`;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);dirty=false};
+$('#open').onclick=()=>$('#openFile').click();
+$('#openFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(txt=>{let p;try{p=JSON.parse(txt)}catch(x){$('#loaded').innerHTML='<p class="note bad">That file isn\'t JSON, so it isn\'t a starter pack.</p>';return}
+    if(!p||typeof p!=='object'||Array.isArray(p)||p.format!==SP.FORMAT){$('#loaded').innerHTML='<p class="note bad">That isn\'t a PACT starter pack (its “format” should be “pact-starter-pack”).</p>';return}
+    if(Number(p.format_version)!==SP.VERSION){$('#loaded').innerHTML=`<p class="note bad">That pack is format version ${esc(p.format_version)}; this builder makes version ${SP.VERSION}. Use the builder that came with the newer PACT.</p>`;return}
+    if(dirty&&!confirm('Open this pack in place of what you have here?'))return;
+    P=p;dirty=false;renderAll();$('#loaded').innerHTML=`<p class="note good">Opened “${esc(f.name)}”. Anything in it that this builder doesn't know about is kept as it is.</p>`}).catch(()=>{$('#loaded').innerHTML='<p class="note bad">That file couldn\'t be read.</p>'})};
+$('#new').onclick=()=>{if(dirty&&!confirm('Start over? What you have here is lost unless you\'ve downloaded it.'))return;P=fresh();dirty=false;$('#loaded').innerHTML='';renderAll()};
+P=fresh();renderAll();
+})();
+</script>
+</body>
+</html>

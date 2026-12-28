@@ -18,6 +18,7 @@ COPY package.json ./
 COPY server ./server
 COPY public ./public
 COPY help ./help
+COPY builder ./builder
 # RM-49.6: PACT's license and every third-party notice ship in the image
 COPY LICENSE LICENSING.md THIRD-PARTY-NOTICES.md ./
 COPY licenses /usr/share/licenses/pact

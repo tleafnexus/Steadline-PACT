@@ -8,7 +8,9 @@ Importing shows what would change first, then adds what's new. It never deletes 
 - The organization name, help contact, logo, header defaults and records settings in the pack replace the site's.
 - The theme is added as one of the site's themes, or updated if one has the same name, and becomes the theme everyone sees. A theme people couldn't read (below WCAG AA) is refused.
 
-Every field is optional. Unknown fields are ignored.
+Every field is optional. Unknown fields are ignored. A pack with a problem (below) isn't imported at all, and PACT says what to fix.
+
+To make or change a pack without writing JSON, use the [starter pack builder](../builder/starter-pack-builder.html) (also at `/starter-pack-builder.html` on any PACT site). It runs in the browser, sends nothing anywhere, and checks a pack with the same code as the import ([server/pack-rules.js](../server/pack-rules.js)).
 
 ```json
 {
@@ -63,6 +65,6 @@ Every field is optional. Unknown fields are ignored.
 | `theme` | A color theme: six base colors (`primary`, `dark`, `soft`, `attention`, `tint`, `text`, each `#rrggbb`) and optional `over` colors for light and dark |
 | `header_default` | The default printed header (layout, accent, font, logo, contents, cover, page numbers…), as under Admin → Branding → Default header |
 | `unions` | Employee unions: `name` and optional `code` |
-| `doc_types` | Extra document types: `key` (letters, digits, `-` and `_`), `name`, `visibility` (`all` or `department`), optional `template` |
-| `retention_rules` | Rules from the state's schedule: `name`, `ref`, `permanent` or `years`, `trigger` (`created`, `obsolete`, `archived` or `term_end`), `action` (`transfer` or `destroy`), `after_years`, `note`; `doc_types` lists the document types it becomes the default for (only types without one), and `memos: true` makes it the rule for memos |
-| `records` | Records settings: reminder `leads` (days), `package_months`, `legal_required`, `legal_label`, `release_reasons`, `include_data` |
+| `doc_types` | Extra document types: `key` (letters, digits, `-` and `_`; not one of PACT's own: `sop`, `policy`, `training`, `reference`, `other`, `agreement`; each key once), `name`, `visibility` (`all` or `department`), optional `template`: `{ "policy": false, "secs": [{ "title": "Purpose", "subs": ["Purpose"] }] }`, the starting sections (up to 40, each with up to 60 subsections) and whether it starts with the policy header block |
+| `retention_rules` | Rules from the state's schedule: `name` (each once), `ref`, `permanent: true` or whole `years` (0 to 200), `trigger` (`created`, `obsolete`, `archived` or `term_end`), `action` (`transfer` or `destroy`), `after_years` (whole years, optional), `note`; `doc_types` lists the document types it becomes the default for (only types without one), and `memos: true` makes it the rule for memos (one rule at most) |
+| `records` | Records settings: reminder `leads` (up to 4, each 1 to 730 days), `package_months` (1 to 120), `legal_required`, `legal_label`, `release_reasons` (up to 40), `include_data` |
