@@ -144,6 +144,8 @@ function mount(app, H) {
     if (!title) fail(400, 'Give the agreement a title.');
     if (!b.union_id) fail(400, 'Choose the union from the list.');
     const fields = await checkFields(b);
+    // RM-50.4: a sample agreement, made here so it's the same everywhere
+    if (b.sample) { b.content = require('./samples').sampleFor('agreement'); b.source = 'json'; }
     if (!b.content || !Array.isArray(b.content.secs) || !b.content.secs.length) fail(400, 'Nothing came through from the file: an agreement needs at least one article.');
     const content = numbered({ meta: {}, refs: [], secs: b.content.secs });
     const source = ['electronic', 'scan', 'json', 'pdf'].includes(b.source) ? b.source : 'electronic';
@@ -160,9 +162,23 @@ function mount(app, H) {
     });
     await audit(req, deptId, 'agreement.add', `doc:${id}`, { title, source, articles: content.secs.length });
     if (b.replaces) await H.agreementReplaces(req, id, b.replaces);
+    if (b.sample) await require('./samples').agreementExtras(db, id, content, u);
     res.json({ ok: true, id });
   }));
 
+  // A sample agreement for a practice department (RM-50.6), without the request around it
+  H.sampleAgreement = async (u, deptId, unionId) => {
+    const S = require('./samples'), content = numbered(S.sampleFor('agreement')); let id;
+    await db.transaction(async trx => {
+      id = await H.createDoc(trx, { userId: u.id, deptId, title: S.TITLE.agreement, type: 'agreement', visibility: 'all', content });
+      const row = await trx('docs').where({ id }).first();
+      await trx('docs').where({ id }).update({ agr_union_id: unionId, agr_source: 'json', header: JSON.stringify({ ...J(row.header, {}), appr: false, toc: true, cover: true, doc: 'Agreement' }) });
+      await trx('doc_versions').insert({ doc_id: id, version: 1, content: JSON.stringify(content), note: 'A sample agreement', published_by: u.id, published_at: now(), effective_on: null, edition: 1, change_no: 0, changed: 0, title: 'Sample agreement' });
+      await trx('docs').where({ id }).update({ published_version: 1, draft_state: 'editing' });
+    });
+    await S.agreementExtras(db, id, content, u);
+    return id;
+  };
   app.put('/api/agreements/:id', wrap(async (req, res) => {
     const { doc } = await agreementDoc(req, req.params.id, true);
     const b = req.body || {};

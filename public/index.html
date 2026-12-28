@@ -2194,9 +2194,9 @@ async function viewAgreements(){const [X,U]=await Promise.all([api('GET','/api/a
   if($('#agNew'))$('#agNew').onclick=()=>agrNewDialog(U)}
 function agrNewDialog(U){const ds=ME.depts.filter(d=>ME.user.is_admin||hasP(d,'correct'));let IN=null,PDF=null;
   gen(`<h2>Bring in an agreement</h2><p class="sub2">From the electronic original whenever there is one (the Word file from HR or labor relations), or from an agreement exchange file. It comes in read-only, as a searchable copy; then each article is proofread against the signed PDF.</p>
-    <form class="form" id="fAgN"><label>From<select name="from"><option value="docx">The Word file (.docx)</option><option value="pdf">A PDF or a scan (.pdf)</option><option value="json">An agreement exchange file (.json)</option><option value="bf">From BargainFlow (.json)</option></select></label><p class="sub2" id="agBfHint" hidden>On BargainFlow’s Contract page, use <b>Download for PACT</b>, then choose that file here.</p>
-    <label>File<input type="file" name="file" accept=".docx,.pdf,.json,application/pdf,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></label><div id="agOut"></div>
-    <label>Title<input name="title" required maxlength="200" placeholder="For example: MDC Collective Bargaining Agreement 2025–2028"></label>
+    <form class="form" id="fAgN"><label>From<select name="from"><option value="docx">The Word file (.docx)</option><option value="pdf">A PDF or a scan (.pdf)</option><option value="json">An agreement exchange file (.json)</option><option value="bf">From BargainFlow (.json)</option><option value="sample">A sample agreement (fictional, to try things out)</option></select></label><p class="sub2" id="agBfHint" hidden>On BargainFlow’s Contract page, use <b>Download for PACT</b>, then choose that file here.</p>
+    <label id="agFileL">File<input type="file" name="file" accept=".docx,.pdf,.json,application/pdf,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></label><div id="agOut"></div>
+    <label>Title<input name="title" required maxlength="200" placeholder="For example: Office Staff Collective Bargaining Agreement 2025–2028"></label>
     <label>Kept by<select name="dept">${ds.map(d=>`<option value="${d.id}">${esc(d.code)} · ${esc(d.name)}</option>`).join('')}</select></label>
     <label>Union<select name="union" required><option value="">Choose…</option>${U.filter(u=>!u.retired).map(u=>`<option value="${u.id}">${esc(u.name)}${u.code?` (${esc(u.code)})`:''}</option>`).join('')}</select></label>
     <div class="row2"><label>Term starts<input type="date" name="ts"></label><label>Term ends<input type="date" name="te"></label></div>
@@ -2205,7 +2205,8 @@ function agrNewDialog(U){const ds=ME.depts.filter(d=>ME.user.is_admin||hasP(d,'c
     ${AGRLIST.length?`<label>Replaces (optional)<select name="replaces"><option value="">Nothing: it’s a new agreement</option>${AGRLIST.map(a=>`<option value="${a.id}">${esc(a.title)}${a.union?` · ${esc(a.union)}`:''}</option>`).join('')}</select></label><p class="sub2" style="margin-top:-6px">The one it replaces is archived and stays reachable from this one, for grievances under its term.</p>`:''}
     <div class="err" id="eAgN"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Bring it in</button></div></form>`);
   const f=$('#fAgN');
-  f.from.onchange=()=>{$('#agBfHint').hidden=f.from.value!=='bf';f.file.value='';IN=null;$('#agOut').innerHTML=''};
+  f.from.onchange=()=>{$('#agBfHint').hidden=f.from.value!=='bf';f.file.value='';IN=null;$('#agOut').innerHTML='';const sm=f.from.value==='sample';$('#agFileL').hidden=sm;f.file.required=!sm;
+    if(sm){$('#agOut').innerHTML='<p class="sub2">A short fictional agreement between Example County and Example Employees, Local 0000: an opening, four articles, an appendix, an MOU on Article 3, and Articles 1 and 2 marked proofread. Choose any union for it; delete it when you’re done.</p>';if(!f.title.value.trim())f.title.value='Sample Agreement: Example County and Example Employees, Local 0000'}};
   f.file.onchange=async()=>{const x=f.file.files[0];IN=null;PDF=null;$('#eAgN').textContent='';$('#agOut').innerHTML='';if(!x)return;
     try{({IN,PDF}=await agrReadFile(f.from.value,x,U,t=>{$('#agOut').innerHTML=`<p class="sub2">${esc(t)}</p>`}));
         // a file from BargainFlow carries the electronic original's text
@@ -2213,8 +2214,9 @@ function agrNewDialog(U){const ds=ME.depts.filter(d=>ME.user.is_admin||hasP(d,'c
       const arts=IN.secs.filter(s=>s.kind!=='appendix'),apx=IN.secs.filter(s=>s.kind==='appendix');
       $('#agOut').innerHTML=`<p class="ok">${arts.length} part${arts.length===1?'':'s'} found (${arts.slice(0,5).map(s=>esc(agrName(s))).join(', ')}${arts.length>5?', …':''})${apx.length?` and ${apx.length} appendix${apx.length===1?'':'es'}`:''}${IN.numbered?`, with ${IN.numbered} numbered paragraphs keeping the agreement’s own numbers`:''}.${IN.skipped&&(IN.skipped.front||IN.skipped.toc)?' The title page and table of contents were left out.':''}${IN.joined?` ${IN.joined} sentence${IN.joined===1?' that was':'s that were'} split across two lines (as happens when a PDF is converted to Word) ${IN.joined===1?'was':'were'} joined back together; check them when proofreading.`:''}${PDF&&PDF.data_base64?' The signed PDF is in the file.':''}${IN.version_name?` Version: ${esc(IN.version_name)}.`:''}${IN.ocr?ocrNote(IN.ocr):''}</p>${IN.fp&&(IN.fp.checked||IN.fp.skipped)?(IN.fp.bad.length?`<p class="warnt">The text of ${IN.fp.bad.map(esc).join(', ')} doesn’t match what ${esc(IN.produced_by||'the sender')} sent (its fingerprint differs), so it changed after it left. It can still come in; proofread ${IN.fp.bad.length===1?'it':'them'} against the signed PDF first.${IN.fp.match?` The other ${IN.fp.match} part${IN.fp.match===1?'':'s'} match.`:''}</p>`:IN.fp.checked?`<p class="ok">Text matches ${esc(IN.produced_by||'the sender')}: all ${IN.fp.checked} part${IN.fp.checked===1?'':'s'} checked by fingerprint${IN.fp.skipped?` (${IN.fp.skipped} with sections not checked)`:''}. This shows nothing changed on the way; each article is still proofread against the signed PDF.</p>`:`<p class="sub2">The file’s fingerprints couldn’t be checked here${IN.fp.skipped&&!(window.crypto&&crypto.subtle)?' (this browser page isn’t on a secure connection)':''}.</p>`):''}`}
     catch(er){$('#eAgN').textContent=er.message||'PACT couldn’t read that file.'}};
-  f.onsubmit=async e=>{e.preventDefault();if(!IN){$('#eAgN').textContent='Choose the file first.';return}
-    try{const r=await api('POST','/api/agreements',{dept_id:+f.dept.value,title:f.title.value,union_id:+f.union.value||null,term_start:f.ts.value,term_end:f.te.value,official_url:f.url.value,source:IN.source,version_name:IN.version_name,signed_on:IN.signed_on,content:{secs:IN.secs},replaces:f.replaces&&+f.replaces.value||undefined});
+  f.onsubmit=async e=>{e.preventDefault();const SM=f.from.value==='sample';if(!IN&&!SM){$('#eAgN').textContent='Choose the file first.';return}
+    if(SM)IN={secs:[],source:'json'};
+    try{const r=await api('POST','/api/agreements',{sample:SM||undefined,dept_id:+f.dept.value,title:f.title.value,union_id:+f.union.value||null,term_start:f.ts.value,term_end:f.te.value,official_url:f.url.value,source:IN.source,version_name:IN.version_name,signed_on:IN.signed_on,content:{secs:IN.secs},replaces:f.replaces&&+f.replaces.value||undefined});
       try{const sf=await agrUpPDF(r.id,f.pdf.files[0],PDF);if(sf)await api('PUT',`/api/agreements/${r.id}`,{signed_file:sf})}catch(x){alert('The agreement came in, but the signed PDF couldn’t be attached: '+x.message+' Attach it under Agreement → Details.')}
       closeGen();location.hash='doc-'+r.id}catch(x){$('#eAgN').textContent=x.message}}}
 /* ----- RM-39.2 / 39.4: bringing in an agreement from a PDF or a scan -----
@@ -2687,7 +2689,7 @@ function viewSetup(){
   <label class="chk"><input type="checkbox" name="sample" checked> Start with a sample document</label>
   <div class="err" id="eSetup"></div><button class="pri">Create and sign in</button></form></div>`);
   $('#fSetup').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
-    try{await api('POST','/api/setup',{...f,sample:f.sample?{title:'Sample Policy: Public Records Requests',type:'other',content:sampleContent()}:null});location.hash='setup-site';route()}catch(x){$('#eSetup').textContent=x.message}};
+    try{await api('POST','/api/setup',{...f,sample:!!f.sample});location.hash='setup-site';route()}catch(x){$('#eSetup').textContent=x.message}};
 }
 async function viewLogin(){
   if(!SITE_TEXT){try{SITE_TEXT=await api('GET','/api/site-text')}catch(x){SITE_TEXT={}}}
@@ -3050,14 +3052,18 @@ function newDocDialog(deptId){
   gen(`<h2>New document</h2><form class="form" id="fNew"><label>Title<input name="title" required placeholder="For example: Standard Operating Procedures"></label>
   <label>Type<select name="type">${docTypes(deptId).map(t=>`<option value="${esc(t.key)}">${esc(t.name)}${t.dept_id?' (this department)':''}</option>`).join('')}</select></label>
   <label>Who can read it once it’s published<select name="visibility"><option value="all">Everyone with a PACT account</option><option value="department">This department only</option></select></label>
-  <label>Start from<select name="from"><option value="blank" id="frBlank">A blank document</option><option value="sample">A sample policy</option><option value="docx">A Word document (.docx)</option><option value="json">A PACT data file (.json)</option></select></label>
+  <label>Start from<select name="from"><option value="blank" id="frBlank">A blank document</option><option value="sample" id="frSample">A sample</option><option value="docx">A Word document (.docx)</option><option value="json">A PACT data file (.json)</option></select></label>
   <div id="docxWrap" hidden><label>Word document<input type="file" id="docxFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><p class="sub2" style="margin:4px 0 0">Older .doc files: open them in Word and use File → Save As → Word Document (.docx) first.</p><div id="docxOut"></div></div>
   <label id="jsonWrap" hidden>Open the .json file, or paste its contents<textarea name="json" rows="5" style="font:13px ui-monospace,monospace"></textarea><input type="file" id="jsonFile" accept=".json,application/json"><span class="chk" style="display:flex;gap:8px;align-items:baseline;margin-top:4px"><input type="checkbox" name="keephead"> <span>Keep the file’s own header (layout, colors, logo…). Otherwise it starts from the department’s default header.</span></span></label>
   <div class="err" id="eNew"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Create</button></div></form>`);
   const f=$('#fNew'),TY=()=>docTypes(deptId).find(t=>t.key===f.type.value)||{};
-  f.type.onchange=()=>{const t=TY();f.visibility.value=t.visibility||'all';$('#frBlank').textContent=t.template?`The ${t.name} template`:'A blank document'};f.type.onchange();
+  // RM-50: each type's own sample, when it has one
+  let SAM=[];const samOf=()=>SAM.find(x=>x.key===f.type.value);
+  f.type.onchange=()=>{const t=TY();f.visibility.value=t.visibility||'all';$('#frBlank').textContent=t.template?`The ${t.name} template`:'A blank document';
+    const sm=samOf(),o=$('#frSample');o.hidden=o.disabled=!sm;if(sm)o.textContent=sm.label;if(!sm&&f.from.value==='sample')f.from.value='blank'};f.type.onchange();
+  api('GET',`/api/samples?dept=${deptId}`).then(L=>{SAM=L;f.type.onchange()}).catch(()=>{});
   let DX=null;
-  f.from.onchange=()=>{$('#jsonWrap').hidden=f.from.value!=='json';$('#docxWrap').hidden=f.from.value!=='docx'};
+  f.from.onchange=()=>{$('#jsonWrap').hidden=f.from.value!=='json';$('#docxWrap').hidden=f.from.value!=='docx';const sm=samOf();if(f.from.value==='sample'&&sm&&!f.title.value.trim())f.title.value=sm.title};
   $('#docxFile').onchange=async e=>{const x=e.target.files[0];DX=null;$('#docxOut').innerHTML='';$('#eNew').textContent='';if(!x)return;
     $('#docxOut').innerHTML='<p class="sub2">Reading the document…</p>';
     try{const buf=await x.arrayBuffer(),opt={};
@@ -3069,7 +3075,7 @@ function newDocDialog(deptId){
   $('#jsonFile').onchange=e=>{const x=e.target.files[0];if(x)x.text().then(t=>f.json.value=t)};
   f.onsubmit=async e=>{e.preventDefault();let content;
     if(f.from.value==='docx'&&!DX){$('#eNew').textContent='Choose a Word document first.';return}
-    try{if(f.from.value==='sample')content=sampleContent();else if(f.from.value==='docx'){content={...DX.content,meta:{...sampleContent().meta,org:ME.depts.find(d=>d.id===deptId).name}}}else if(f.from.value==='json'){content=JSON.parse(f.json.value);if(!Array.isArray(content.secs))throw 0;if(Array.isArray(content.definitions)){content.defsSuggest=content.definitions.filter(d=>d&&d.term&&d.meaning).map(d=>({term:String(d.term),meaning:String(d.meaning),note:d.note?String(d.note):''}));delete content.definitions}if(!content.defs)glFromSecs(content)}
+    try{if(f.from.value==='sample')content=(await api('GET',`/api/samples/${encodeURIComponent(f.type.value)}?dept=${deptId}`)).content;else if(f.from.value==='docx'){content={...DX.content,meta:{...sampleContent().meta,org:ME.depts.find(d=>d.id===deptId).name}}}else if(f.from.value==='json'){content=JSON.parse(f.json.value);if(!Array.isArray(content.secs))throw 0;if(Array.isArray(content.definitions)){content.defsSuggest=content.definitions.filter(d=>d&&d.term&&d.meaning).map(d=>({term:String(d.term),meaning:String(d.meaning),note:d.note?String(d.note):''}));delete content.definitions}if(!content.defs)glFromSecs(content)}
       else{const T=TY().template;content={meta:{...sampleContent().meta,org:ME.depts.find(d=>d.id===deptId).name,policy:!!(T&&T.policy),...(T&&T.policy?{cover:false,toc:false}:{})},secs:tplSecs(T),refs:[],memos:[]}}
       if(f.from.value!=='json'){content.meta.logo='';content.meta.logoMode='dept'}
       if(f.from.value!=='json'){const t=TY();content.meta.doc=t.key==='other'?'':t.name||''}
@@ -3707,10 +3713,13 @@ async function viewAdmin(section){
   if(adminTab==='depts'){const [DU,UL]=await Promise.all([api('GET','/api/admin/dept-unions'),api('GET','/api/unions')]);
     el.innerHTML=`<div class="box"><b>Add a department</b><form class="form" id="fDept" style="grid-template-columns:140px minmax(0,1fr) auto;align-items:end;margin-top:10px"><label>Code<input name="code" required maxlength="20" placeholder="For example: PW"></label><label>Name<input name="name" required placeholder="For example: Public Works"></label><button class="pri">Add</button><label class="chk" style="grid-column:1/-1"><input type="checkbox" name="practice"> <span>Practice department, for learning PACT (set who gets roles there under Edit)</span></label><div class="err" id="eDept" style="grid-column:1/-1"></div></form></div>
       <table class="tbl"><thead><tr><th>Code</th><th>Name</th><th>Unions that represent its employees</th><th></th></tr></thead><tbody>${DU.map(d=>`<tr${d.retired?' class="mut13"':''}><td>${esc(d.code)}${d.retired?' <span class="tag">Retired</span>':''}${(ME.depts.find(x=>x.id===d.id)||{}).practice?' <span class="tag warn">Practice</span>':''}</td><td>${esc(d.name)}${d.retired?`<br><span class="mut13">${esc(d.retired.reason)}</span>`:''}</td>
-        <td>${d.union_ids.length?d.union_ids.map(i=>{const u=UL.find(x=>x.id===i);return u?esc(u.code||u.name):''}).join(', '):'<span class="mut13">None</span>'}${d.on?' <span class="tag good">Union shop on</span>':''}</td><td style="white-space:nowrap">${d.retired?'':`<button data-dedit="${d.id}">Edit…</button>`}${(ME.depts.find(x=>x.id===d.id)||{}).practice?`<button data-dpr="${d.id}">Reset…</button>`:''}<button data-drm="${d.id}">${d.retired?'Bring back or delete…':'Move, retire or delete…'}</button></td></tr>`).join('')}</tbody></table>`;
+        <td>${d.union_ids.length?d.union_ids.map(i=>{const u=UL.find(x=>x.id===i);return u?esc(u.code||u.name):''}).join(', '):'<span class="mut13">None</span>'}${d.on?' <span class="tag good">Union shop on</span>':''}</td><td style="white-space:nowrap">${d.retired?'':`<button data-dedit="${d.id}">Edit…</button>`}${(ME.depts.find(x=>x.id===d.id)||{}).practice?`<button data-dps="${d.id}" title="Add one of each sample document">Add samples</button><button data-dpr="${d.id}">Reset…</button>`:''}<button data-drm="${d.id}">${d.retired?'Bring back or delete…':'Move, retire or delete…'}</button></td></tr>`).join('')}</tbody></table>`;
     el.querySelectorAll('[data-dedit]').forEach(b=>b.onclick=()=>deptEditDialog(DU.find(d=>d.id===+b.dataset.dedit),UL));
     el.querySelectorAll('[data-drm]').forEach(b=>b.onclick=()=>deptRemoveDialog(+b.dataset.drm,DU));
     el.querySelectorAll('[data-dpr]').forEach(b=>b.onclick=()=>practiceResetDialog(DU.find(d=>d.id===+b.dataset.dpr)));
+    // RM-50.6: fill a practice department with one of each sample
+    el.querySelectorAll('[data-dps]').forEach(b=>b.onclick=async()=>{const d=DU.find(x=>x.id===+b.dataset.dps);b.disabled=true;
+      try{const r=await api('POST',`/api/admin/depts/${d.id}/practice/samples`);await viewAdmin();$('#adm').insertAdjacentHTML('afterbegin',`<p class="reqnote" role="status">Added to ${esc(d.code)}: ${r.made.map(m=>esc(m.title)).join('; ')}.${r.no_union?' No sample agreement: add a union first (Admin → Unions).':''}</p>`)}catch(x){b.disabled=false;alert2(x)}});
     $('#fDept').onsubmit=async e=>{e.preventDefault();const f=e.target;try{const r=await api('POST','/api/admin/depts',{code:f.code.value,name:f.name.value});
       if(f.practice.checked)await api('PUT',`/api/admin/depts/${r.id}/practice`,{practice:true});ME=await api('GET','/api/me');viewAdmin()}catch(x){$('#eDept').textContent=x.message}}}
   // RM-14.5 / 14.6: default headers for new documents, and applying a department's to its documents.
@@ -4243,7 +4252,7 @@ async function publishDialog(){if(SRV.can.assign){await loadAsg();if(!await open
       <label id="effWrap"${dated?' hidden':''}>Takes effect on<input type="date" name="eff" value="${today()}" min="${today()}"></label>
       <label>Note for the version history (optional)<textarea name="note" rows="2"></textarea></label><div id="labWrap"${dated?' hidden':''}>${laborFields()}</div>${ackFields()}<div class="err" id="ePub"></div>
       <div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Publish version 1</button></div></form>`);
-    const f=$('#fPub');wireAck(f);wireLabor(f);// the meet and confer question is for a new document, not one already approved before PACT
+    const f=$('#fPub');wireAck(f);wireLabor(f);if(S.ackSuggest&&f.ackReq&&!f.ackReq.checked){f.ackReq.checked=true;f.ackReq.onchange()} // RM-50.3: a sample training guide suggests it// the meet and confer question is for a new document, not one already approved before PACT
     f.querySelectorAll('[name=kind]').forEach(r=>r.onchange=()=>{const b=f.kind.value==='baseline';$('#effWrap').hidden=b;$('#fillWrap').hidden=!b;$('#labWrap').hidden=b;$('#labWrap').querySelectorAll('input,select,textarea').forEach(x=>x.disabled=b)});
     if(dated)$('#labWrap').querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);
     f.onsubmit=async e=>{e.preventDefault();const base=f.kind.value==='baseline';
