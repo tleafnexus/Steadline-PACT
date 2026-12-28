@@ -9,7 +9,7 @@ who: people, settings, header, delete, site-admin
 ::: who=people
 ## People and access
 
-- **People and roles:** give people a role in a department: Viewer, Editor, Approver, Access manager or Department admin. Tick several people to change their roles at once.
+- **People and roles:** a list you can search by name, username or email, and filter by department, role, status or "name needs checking". Each row sums up what the person holds on one line. Click a name to open their page: profile, roles by department (Viewer, Editor, Approver, Access manager, Department admin, or your own roles; roles that come from a group are marked and change only through the group), other access, recent activity, and, for site admins, account actions such as resetting a password. **Add a person** and **Bulk add** open short forms. Tick several people and a bar appears at the bottom to set or add a role, or add them to a group, all at once.
 - **Groups:** give a group (like "Shift supervisors") a role, and every member has it.
 - **Access requests** and **Read access:** approve someone outside the department to read its documents, with an end date.
 - **Who has access:** pick a person to see everything they hold, or a document to see who can read, edit or approve it and why. **Download CSV** for audits.

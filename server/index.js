@@ -1980,9 +1980,15 @@ app.get('/api/admin/users', wrap(async (req, res) => {
   if (!ids.length) fail(403, 'Admins only.');
   const users = (await db('users').select('id', 'username', 'name', 'first_name', 'last_name', 'preferred_name', 'name_check', 'email', 'is_admin', 'active', 'must_change', 'created_at')).sort(NM.byLast);
   const mem = await db('memberships'), mr = await db('member_roles');
+  // RM-52: the groups each person is in, and the department roles those groups give them
+  const gm = await db('group_members').join('pact_groups', 'pact_groups.id', 'group_members.group_id').select('group_members.user_id', 'pact_groups.id', 'pact_groups.name', 'pact_groups.dept_id');
+  const gr = await db('group_roles').select('group_id', 'dept_id', 'role_id');
   // roles: a one-word summary per department; role_ids: every role they hold there (RM-23.4)
-  res.json(users.map(u => ({ ...u, is_admin: !!u.is_admin, active: !!u.active, roles: Object.fromEntries(mem.filter(m => m.user_id === u.id).map(m => [m.dept_id, m.role])),
-    role_ids: mr.filter(m => m.user_id === u.id).reduce((o, m) => { (o[m.dept_id] = o[m.dept_id] || []).push(m.role_id); return o; }, {}) })));
+  res.json(users.map(u => { const mine = gm.filter(g => g.user_id === u.id);
+    return { ...u, is_admin: !!u.is_admin, active: !!u.active, roles: Object.fromEntries(mem.filter(m => m.user_id === u.id).map(m => [m.dept_id, m.role])),
+      role_ids: mr.filter(m => m.user_id === u.id).reduce((o, m) => { (o[m.dept_id] = o[m.dept_id] || []).push(m.role_id); return o; }, {}),
+      groups: mine.map(g => ({ id: g.id, name: g.name, dept_id: g.dept_id })),
+      group_roles: gr.filter(r => mine.some(g => g.id === r.group_id)).map(r => ({ group_id: r.group_id, group: (mine.find(g => g.id === r.group_id) || {}).name, dept_id: r.dept_id, role_id: r.role_id })) }; }));
 }));
 
 app.post('/api/admin/users', wrap(async (req, res) => {
@@ -2175,8 +2181,10 @@ app.get('/api/audit', wrap(async (req, res) => {
   const ids = await adminDepts(req);
   if (!ids.length) fail(403, 'Admins only.');
   let q = db('audit').leftJoin('users', 'users.id', 'audit.user_id').leftJoin('departments', 'departments.id', 'audit.dept_id')
-    .select('audit.*', 'users.name as user_name', 'departments.code as dept_code').orderBy('audit.id', 'desc').limit(300);
+    .select('audit.*', 'users.name as user_name', 'departments.code as dept_code').orderBy('audit.id', 'desc').limit(req.query.user ? 25 : 300);
   if (!req.user.is_admin) q = q.whereIn('audit.dept_id', ids);
+  // RM-52.2: one person's recent activity: what they did, and what was done to their account
+  if (req.query.user) { const id = Number(req.query.user), un = ((await db('users').where({ id }).first()) || {}).username || '-'; q = q.where(w => w.where('audit.user_id', id).orWhereIn('audit.target', [`user:${id}`, un])); }
   const rows = await q, NA = await nameHist(rows.map(r => r.user_id));
   res.json(rows.map(r => ({ ...r, user_name: r.user_id ? NA(r.user_id, r.at) : r.user_name })));
 }));
