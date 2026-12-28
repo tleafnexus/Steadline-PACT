@@ -71,4 +71,15 @@ test('samples through the API; setup’s sample; practice departments in a step'
   const f = await A('POST', `/api/admin/depts/${pid}/practice/samples`);
   assert.equal(f.status, 200, JSON.stringify(f.body)); assert.equal(f.body.made.length, 5); assert.equal(f.body.no_union, false);
   assert.equal((await db('docs').where({ dept_id: pid })).length, 5);
+
+  // its sample agreement is listed under the practice department, not as the union's, and only for people in it
+  const AL = (await A('GET', '/api/agreements')).body.agreements, pa = AL.find(a => a.practice);
+  assert.ok(pa, 'listed for an admin'); assert.match(pa.practice, /Training class \(TRAIN\)/); assert.equal(pa.mine, false);
+  assert.ok(AL.slice(AL.indexOf(pa)).every(a => a.practice), 'practice ones come last');
+  const viewer = (await A('GET', `/api/roles?dept=${dept}`)).body.roles.find(r => r.key === 'viewer').id;
+  const vid = (await A('POST', '/api/admin/users', { username: 'outsider', first_name: 'Out', last_name: 'Sider', password: 'password123' })).body.id;
+  await A('PUT', `/api/admin/depts/${dept}/members/${vid}/roles`, { role_ids: [viewer] });
+  let cookie = ''; const O = async (m, u, b) => { const r = await fetch(base + u, { method: m, headers: { 'X-PACT': '1', cookie, 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0]; return r.json(); };
+  await O('POST', '/api/login', { username: 'outsider', password: 'password123' }); await O('POST', '/api/me/password', { current: 'password123', password: 'password1234' });
+  assert.ok(!(await O('GET', '/api/agreements')).agreements.some(a => a.practice), 'not for people outside the practice department');
 });

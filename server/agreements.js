@@ -64,6 +64,8 @@ function mount(app, H) {
   // Union representatives for this agreement's union: read access to a department under that union (RM-05).
   async function isRep(user, doc) {
     if (!doc.agr_union_id) return null;
+    const dp = await db('departments').where({ id: doc.dept_id }).first();
+    if (dp && dp.practice) return null; // a practice department's sample isn't the union's agreement
     const g = await db('grants').where({ user_id: user.id, union_id: doc.agr_union_id, revoked: false }).andWhere('expires_on', '>=', today()).first();
     return g ? await db('unions').where({ id: doc.agr_union_id }).first() : null;
   }
@@ -110,16 +112,20 @@ function mount(app, H) {
     const unions = await db('unions');
     // the unions of the departments this person belongs to (Union shop, RM-05.1)
     const mine = new Set();
-    for (const d of await db('departments')) if (ctx.perms[d.id]) J(d.union_ids, []).forEach(id => mine.add(id));
+    const depts = await db('departments');
+    for (const d of depts) if (ctx.perms[d.id] && !d.practice) J(d.union_ids, []).forEach(id => mine.add(id));
     const out = [];
     for (const d of docs) {
+      // a practice department's agreements are its own: listed under it, for the people in it, never as a real union's
+      const dp = depts.find(x => x.id === d.dept_id), practice = !!(dp && dp.practice);
+      if (practice && !u.is_admin && !(ctx.perms[dp.id] && ctx.perms[dp.id].has && ctx.perms[dp.id].has('read'))) continue;
       const c = J((await db('doc_versions').where({ doc_id: d.id, version: d.published_version }).first() || {}).content, { secs: [] });
       const done = await db('agr_articles').where({ doc_id: d.id }).whereNotNull('proofread_at').count('* as n').first();
       const un = unions.find(x => x.id === d.agr_union_id);
       out.push({ id: d.id, title: d.title, union: un ? uname(un) : '', union_id: d.agr_union_id, term_start: d.agr_term_start, term_end: d.agr_term_end, current: !d.agr_term_end || d.agr_term_end >= today(),
-        proofread: { done: Number(done.n), total: (c.secs || []).length }, official_url: d.agr_official_url, signed_file: d.agr_signed_file, mine: mine.has(d.agr_union_id) });
+        proofread: { done: Number(done.n), total: (c.secs || []).length }, official_url: d.agr_official_url, signed_file: d.agr_signed_file, mine: !practice && mine.has(d.agr_union_id), practice: practice ? `${dp.name} (${dp.code})` : null });
     }
-    out.sort((a, b) => a.union.localeCompare(b.union) || String(b.term_start || '').localeCompare(String(a.term_start || '')));
+    out.sort((a, b) => (a.practice ? 1 : 0) - (b.practice ? 1 : 0) || String(a.practice || '').localeCompare(String(b.practice || '')) || a.union.localeCompare(b.union) || String(b.term_start || '').localeCompare(String(a.term_start || '')));
     res.json({ agreements: out, can_add: (await deptsWith(ctx, 'correct')).length > 0 });
   }));
 

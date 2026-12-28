@@ -2201,10 +2201,10 @@ async function viewArchived(){const L=await api('GET','/api/docs?archived=1');
   $('#shell').querySelectorAll('[data-doc]').forEach(r=>{const go=()=>location.hash='doc-'+r.dataset.doc;r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter')go()}})}
 let AGRLIST=[]; // the agreements a new one can replace (RM-39.6)
 async function viewAgreements(){const [X,U]=await Promise.all([api('GET','/api/agreements'),api('GET','/api/unions')]);AGRLIST=X.agreements;
-  const by={};X.agreements.forEach(a=>(by[a.union||'No union']=by[a.union||'No union']||[]).push(a));
+  const by={};X.agreements.forEach(a=>{const k=a.practice?`Practice: ${a.practice}`:(a.union||'No union');(by[k]=by[k]||[]).push(a)});
   showShell(`${topBar()}<div class="sh-main"><h2>Agreements</h2><p class="lede">Agreements approved outside PACT, such as collective bargaining agreements, kept as searchable copies. The signed agreement governs.</p>
     ${X.can_add?'<p><button class="pri" id="agNew">+ Bring in an agreement</button></p>':''}
-    ${Object.keys(by).length?Object.entries(by).map(([u,L])=>`<h3 class="h3s">${esc(u)}</h3><div class="dl">${L.map(a=>`<a class="drow" href="#doc-${a.id}"><span class="t">${esc(a.title)}</span>${a.mine?'<span class="tag good">Your department</span>':''}<span class="tag${a.current?'':' warn'}">${a.current?'Current':'Expired'}</span><span class="mut13">${a.term_start?`${esc(fmtDate(a.term_start))} to ${esc(fmtDate(a.term_end||''))}`:''} · ${a.proofread.done} of ${a.proofread.total} articles proofread</span></a>`).join('')}</div>`).join(''):'<p class="lede">No agreements yet.</p>'}</div>`);
+    ${Object.keys(by).length?Object.entries(by).map(([u,L])=>`<h3 class="h3s">${esc(u)}</h3><div class="dl">${L.map(a=>`<a class="drow" href="#doc-${a.id}"><span class="t">${esc(a.title)}</span>${a.practice?'<span class="tag">Practice</span>':''}${a.mine?'<span class="tag good">Your department</span>':''}<span class="tag${a.current?'':' warn'}">${a.current?'Current':'Expired'}</span><span class="mut13">${a.term_start?`${esc(fmtDate(a.term_start))} to ${esc(fmtDate(a.term_end||''))}`:''} · ${a.proofread.done} of ${a.proofread.total} articles proofread</span></a>`).join('')}</div>`).join(''):'<p class="lede">No agreements yet.</p>'}</div>`);
   if($('#agNew'))$('#agNew').onclick=()=>agrNewDialog(U)}
 function agrNewDialog(U){const ds=ME.depts.filter(d=>ME.user.is_admin||hasP(d,'correct'));let IN=null,PDF=null;
   gen(`<h2>Bring in an agreement</h2><p class="sub2">From the electronic original whenever there is one (the Word file from HR or labor relations), or from an agreement exchange file. It comes in read-only, as a searchable copy; then each article is proofread against the signed PDF.</p>
@@ -2216,7 +2216,7 @@ function agrNewDialog(U){const ds=ME.depts.filter(d=>ME.user.is_admin||hasP(d,'c
     <div class="row2"><label>Term starts<input type="date" name="ts"></label><label>Term ends<input type="date" name="te"></label></div>
     <label>The signed PDF<input type="file" name="pdf" accept="application/pdf"></label>
     <label>Link to the county’s official copy (optional)<input name="url" placeholder="https://"></label>
-    ${AGRLIST.length?`<label>Replaces (optional)<select name="replaces"><option value="">Nothing: it’s a new agreement</option>${AGRLIST.map(a=>`<option value="${a.id}">${esc(a.title)}${a.union?` · ${esc(a.union)}`:''}</option>`).join('')}</select></label><p class="sub2" style="margin-top:-6px">The one it replaces is archived and stays reachable from this one, for grievances under its term.</p>`:''}
+    ${AGRLIST.length?`<label>Replaces (optional)<select name="replaces"><option value="">Nothing: it’s a new agreement</option>${AGRLIST.map(a=>`<option value="${a.id}">${esc(a.title)}${a.practice?' (practice)':''}${a.union?` · ${esc(a.union)}`:''}</option>`).join('')}</select></label><p class="sub2" style="margin-top:-6px">The one it replaces is archived and stays reachable from this one, for grievances under its term.</p>`:''}
     <div class="err" id="eAgN"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Bring it in</button></div></form>`);
   const f=$('#fAgN');
   f.from.onchange=()=>{$('#agBfHint').hidden=f.from.value!=='bf';f.file.value='';IN=null;$('#agOut').innerHTML='';const sm=f.from.value==='sample';$('#agFileL').hidden=sm;f.file.required=!sm;
