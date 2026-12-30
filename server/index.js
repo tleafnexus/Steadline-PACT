@@ -440,7 +440,7 @@ app.get('/api/docs', wrap(async (req, res) => {
   const arch = req.query.archived === '1';
   const rows = await db('docs').join('departments', 'docs.dept_id', 'departments.id').whereNull('docs.deleted_at')
     .where(w => (arch ? w.whereNotNull('docs.archived_at') : w.whereNull('docs.archived_at')))
-    .select('docs.id', 'docs.dept_id', 'docs.title', 'docs.type', 'docs.visibility', 'docs.draft_state', 'docs.published_version', 'docs.updated_at', 'docs.agr_union_id', 'docs.archived_at', 'docs.archived_on', 'docs.archive_reason', 'departments.code as dept_code', 'departments.name as dept_name')
+    .select('docs.id', 'docs.dept_id', 'docs.title', 'docs.type', 'docs.visibility', 'docs.draft_state', 'docs.published_version', 'docs.updated_at', 'docs.agr_union_id', 'docs.archived_at', 'docs.archived_on', 'docs.archive_reason', 'docs.org_cat_id', 'departments.code as dept_code', 'departments.name as dept_name')
     .orderBy(['departments.code', 'docs.title']);
   const vrows = rows.length ? await db('doc_versions').whereIn('doc_id', rows.map(r => r.id)).select('doc_id', 'version', 'effective_on') : [];
   rows.forEach(d => versionState(d, vrows));
@@ -538,7 +538,7 @@ app.get('/api/docs/:id', wrap(async (req, res) => {
   }
   const nm = await names([doc.submitted_by, doc.updated_by]);
   res.json({
-    doc: { id: doc.id, title: doc.title, type: doc.type, visibility: doc.visibility, dept_id: doc.dept_id, dept_code: dept.code, dept_name: dept.name, practice: !!dept.practice, published_version: doc.published_version,
+    doc: { id: doc.id, title: doc.title, type: doc.type, visibility: doc.visibility, dept_id: doc.dept_id, org: { cat: doc.org_cat_id || null, next: doc.org_cat_next ?? null, wait: doc.org_cat_wait || null }, dept_code: dept.code, dept_name: dept.name, practice: !!dept.practice, published_version: doc.published_version,
       latest_version: acc.member || acc.assignment ? doc.latest_version : undefined, upcoming: acc.member ? doc.upcoming : undefined,
       draft_state: acc.readDraft ? doc.draft_state : undefined, state_note: acc.readDraft ? doc.state_note : undefined,
       submitted_by: acc.readDraft ? nm[doc.submitted_by] || null : undefined, submitted_at: acc.readDraft ? doc.submitted_at : undefined,
@@ -611,6 +611,8 @@ app.put('/api/docs/:id/settings', wrap(async (req, res) => {
   if (req.body.title !== undefined) up.title = str(req.body.title) || doc.title;
   if (doc.archived_at) fail(409, 'This document is archived, so it’s read-only. Bring it back to change its settings.');
   if (['all', 'department'].includes(req.body.visibility) && doc.type !== 'agreement') up.visibility = req.body.visibility;
+  // RM-55: an organization-wide document stays open to everyone until it's taken out
+  if (up.visibility === 'department' && (doc.org_cat_id || doc.org_cat_wait || doc.org_cat_next > 0)) fail(409, 'It’s organization-wide (or on its way in). Take it out first; that happens at its next publish.');
   if (req.body.type !== undefined && req.body.type !== doc.type && doc.type !== 'agreement') { const T = await H.docType(req.body.type, doc.dept_id); if (!T) fail(400, 'That document type isn’t available in this department.'); up.type = T.key; }
   if (req.body.review_months !== undefined) { const m = parseInt(req.body.review_months, 10); if (![0, 6, 12, 24, 36, 60].includes(m)) fail(400, 'Pick a review cycle from the list.'); up.review_months = m; }
   if (req.body.adopted_on !== undefined) { if (req.body.adopted_on && !isDate(req.body.adopted_on)) fail(400, 'The adopted date isn’t a date.'); up.adopted_on = req.body.adopted_on || null; }
@@ -1055,7 +1057,7 @@ app.post('/api/docs/:id/publish', wrap(async (req, res) => {
   req.act = act;
   // RM-26: check the acknowledgment choice before anything is published
   const ak = req.body.ack;
-  if (ak && ak.require && !ak.all && !(ak.roles || []).length && !(ak.groups || []).length) fail(400, 'Choose who has to acknowledge: the whole department, or at least one role or group.');
+  if (ak && ak.require && !ak.everyone && !ak.all && !(ak.roles || []).length && !(ak.groups || []).length) fail(400, 'Choose who has to acknowledge: the whole department, or at least one role or group.');
   // RM-05.3: in a union shop, the meet and confer answer, checked before anything is published
   if (!req.body.baseline && !req.body.correct_baseline) req.labor = await H.laborCheck(req, doc);
   const cid = cidOf(req);
@@ -1108,7 +1110,8 @@ app.post('/api/docs/:id/publish', wrap(async (req, res) => {
     });
     await audit(req, doc.dept_id, 'doc.baseline', `doc:${doc.id}`, { subsections: list.length, note, filled, fill_by: fillBy || undefined, fill_on: fillOn || undefined });
     await closeAssignments(doc.id, version);
-    const ack = await H.ackAfterPublish(req, doc, version);
+    await H.orgAfterPublish(req, doc); // RM-55: a waiting organization-wide change takes effect
+  const ack = await H.ackAfterPublish(req, doc, version);
     return res.json({ version, changed: list.length, baseline: true, filled, ack });
   }
   // RM-19: no empty publishes. Until header changes live outside the draft (RM-14), a change to the
@@ -1152,6 +1155,7 @@ app.post('/api/docs/:id/publish', wrap(async (req, res) => {
   const fresh = await getDoc(doc.id);
   await N.notify([...(await N.followersOf(fresh)), ...inputBy, doc.submitted_by], { cat: 'following', kind: 'doc.published', actor: req.user.id, doc_id: doc.id, link: docLink(doc.id),
     title: `${enumLabel(num.edition, num.change_no)} of “${doc.title}” was published${eff ? `; it takes effect ${eff}` : ''}`, body: note || null });
+  await H.orgAfterPublish(req, doc); // RM-55: a waiting organization-wide change takes effect
   const ack = await H.ackAfterPublish(req, doc, version);
   await H.laborRecord(req, doc, { version }, req.labor);
   res.json({ version, ...num, changed: list.length, effective_on: eff, ack });
@@ -1239,6 +1243,7 @@ async function publishChange(req, res, doc, cid) {
     title: `${enumLabel(num.edition, num.change_no)} of “${doc.title}” (${t.title}) was published${eff ? `; it takes effect ${eff}` : ''}`, body: note || null });
   if (conflicts.length) await N.notify(await N.docMembers(doc, 'edit'), { cat: 'drafts', kind: 'draft.conflict', actor: req.user.id, doc_id: doc.id, link: docLink(doc.id),
     title: `The change “${t.title}” was published, and the full draft of “${doc.title}” had also changed ${conflicts.length === 1 ? 'one of its subsections' : 'some of its subsections'}: choose which text to keep` });
+  await H.orgAfterPublish(req, doc); // RM-55: a waiting organization-wide change takes effect
   const ack = await H.ackAfterPublish(req, doc, version);
   await H.laborRecord(req, doc, { version }, req.labor);
   res.json({ version, ...num, changed: list.length, effective_on: eff, conflicts: conflicts.length, memo_rescinded: !!memo, ack });
@@ -2383,6 +2388,7 @@ require('./practice').mount(app, H);
 require('./help').mount(app, H);
 require('./agrversions').mount(app, H);
 require('./agramend').mount(app, H);
+require('./orgwide').mount(app, H); // RM-55
 
 /* ---------------- errors, static files ---------------- */
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));

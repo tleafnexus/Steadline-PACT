@@ -27,7 +27,7 @@ const CATS = {
   following: 'Documents you follow',
   acks: 'Changes you’re asked to confirm you’ve read',
   account: 'Your account (password changes, sign-in problems)',
-  admin: 'Site administration: backup problems (site admins only)',
+  admin: 'Site administration: backup problems, organization-wide documents (site admins only)',
 };
 const DEFAULT_MODE = 'email';
 const now = () => new Date().toISOString();

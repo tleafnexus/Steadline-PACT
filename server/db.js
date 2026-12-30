@@ -775,6 +775,15 @@ const migrations = [
     if (!(await k.schema.hasColumn('agr_amendments', 'adds'))) await k.schema.alterTable('agr_amendments', t => { t.text('adds').nullable(); });
   },
 
+
+  // RM-55: organization-wide documents. Categories (which departments may publish into each), and on
+  // each document its category now, the one waiting for its next publish (-1 takes it out), the one
+  // waiting for a site admin's OK, and whether it's been confirmed once.
+  async function orgWide(k) {
+    if (!(await k.schema.hasTable('org_categories'))) await k.schema.createTable('org_categories', t => { t.increments('id'); t.string('name').notNullable(); t.integer('ord').notNullable().defaultTo(0); t.text('dept_ids'); t.string('created_at'); });
+    if (!(await k.schema.hasColumn('docs', 'org_cat_id'))) await k.schema.alterTable('docs', t => { t.integer('org_cat_id').nullable(); t.integer('org_cat_next').nullable(); t.integer('org_cat_wait').nullable(); t.boolean('org_confirmed').notNullable().defaultTo(false); });
+  },
+
 ];
 
 // The date an imported, already-approved SOP took effect: its newest subsection approval date.

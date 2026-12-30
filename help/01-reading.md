@@ -9,6 +9,7 @@ who: everyone
 - **Search** at the top looks through the titles and text of every document you can read, and jumps straight to the subsection.
 - The cards below show what needs you: reads to confirm, reviews, memos in effect, and what changed lately.
 - **Documents** lists every document by department. Click a department's heading to fold or unfold it; **Fold all** and **Unfold all** do them all. PACT remembers what you folded.
+- Documents that apply to everyone in the organization, such as personnel rules, may be listed first, under their own heading (your organization names it; for example **Required Reading**) and grouped by category. Each shows the department that issues it, and **To acknowledge** if you're asked to confirm you've read it.
 
 ## Reading a document
 

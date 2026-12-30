@@ -38,3 +38,7 @@ A document can need more than one approver, in order or in any order (**··· �
 ## Memos
 
 You adopt, extend or rescind memos. PACT reminds you when one's yearly review is due or it's about to expire. See the Memos guide.
+
+## Listing a document for everyone
+
+If your department may publish organization-wide documents (a site admin decides), open **Document → Settings** and choose a category under the organization-wide heading. Only documents open to everyone qualify. The change takes effect when the document is next published, so it goes through your usual sign-off; the publish dialog says so. When you publish one, you can ask **everyone with a PACT account** to confirm they've read it. To take it out, choose "Not organization-wide" and publish again.

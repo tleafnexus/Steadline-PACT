@@ -140,6 +140,8 @@ body.relmode #pages .relw>*{opacity:.45}body.relmode #pages .relw::after{content
 body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]{cursor:pointer}body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]:hover{box-shadow:inset 3px 0 0 var(--badt)}
 body.relmode #pages .relnew{box-shadow:inset 4px 0 0 var(--att)}body.relmode .cp,body.relmode .sgb{display:none}
 .relt{float:right;font-size:13px;min-height:28px;padding:2px 10px;margin:0 0 6px 8px;position:relative;z-index:2;opacity:1!important}
+/* RM-55 organization-wide */
+.orgh{margin-top:18px}.orgl{border-left:4px solid var(--acc)}.orgb{margin:10px 0}.orgc summary{cursor:pointer}.orgc[open] summary{margin-bottom:8px}.orgw{padding:6px 0;border-bottom:1px solid var(--line)}
 /* RM-53 permission tick boxes */
 .permgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 16px;margin:6px 0}.permgrid fieldset{border:0;padding:0;margin:0 0 6px}.permgrid legend{font-weight:600;font-size:14px;padding:0}.permgrid .chk{font-size:14px;margin:2px 0}.ownp{border:1px solid var(--line);border-radius:var(--rad);padding:8px 12px;margin:6px 0}.ownp summary{cursor:pointer}
 /* RM-52 People and roles */
@@ -2544,15 +2546,15 @@ const plusDays=n=>{const t=new Date();t.setDate(t.getDate()+n);return new Date(t
 // The "Require acknowledgment" part of the publish dialogs.
 const ackFields=()=>`<fieldset class="ackf"><label class="chk"><input type="checkbox" name="ackReq"> <span><b>Require acknowledgment.</b> ${tipBtn('acknowledgment')} People confirm they’ve read and understand this change. You can see who has, and remind those who haven’t.</span></label><div id="ackOpts" hidden></div></fieldset>`;
 function wireAck(f){if(!f.ackReq)return;f.ackReq.onchange=async()=>{const o=$('#ackOpts');o.hidden=!f.ackReq.checked;if(!f.ackReq.checked||o.dataset.loaded)return;o.dataset.loaded=1;o.textContent='Loading…';
-  try{const x=await api('GET',`/api/docs/${SRV.doc.id}/ack-options`);
-    o.innerHTML=`<div class="ackwho"><label class="chk"><input type="radio" name="ackWho" value="all" checked> <span>Everyone in ${esc(SRV.doc.dept_code)} who can read it (${x.everyone})</span></label>
+  try{await orgw();const x=await api('GET',`/api/docs/${SRV.doc.id}/ack-options`);
+    o.innerHTML=`<div class="ackwho">${x.org!=null?`<label class="chk"><input type="radio" name="ackWho" value="everyone" checked> <span>Everyone with a PACT account (${x.org}): it’s ${esc(ORGH())}</span></label>`:''}<label class="chk"><input type="radio" name="ackWho" value="all"${x.org!=null?'':' checked'}> <span>Everyone in ${esc(SRV.doc.dept_code)} who can read it (${x.everyone})</span></label>
       <label class="chk"><input type="radio" name="ackWho" value="some"${x.roles.length+x.groups.length?'':' disabled'}> <span>Only these roles and groups:</span></label>
       <div class="ackpick" hidden>${x.roles.map(r=>`<label class="chk"><input type="checkbox" data-ackr="${r.id}"> <span>${esc(r.name)} <span class="mut13">(${r.count})</span></span></label>`).join('')}${x.groups.map(g=>`<label class="chk"><input type="checkbox" data-ackg="${g.id}"> <span>Group “${esc(g.name)}” <span class="mut13">(${g.count})</span></span></label>`).join('')}</div></div>
       <label>Due by<input type="date" name="ackDue" value="${plusDays(14)}" min="${today()}" required></label>
       <label class="chk"><input type="checkbox" name="ackOnb"${x.onboard?' checked':''}> <span>Also ask people who join later (a setting for this document)</span></label>`;
     f.querySelectorAll('[name=ackWho]').forEach(r=>r.onchange=()=>{o.querySelector('.ackpick').hidden=f.ackWho.value!=='some'})}catch(x){o.innerHTML=`<p class="err">${esc(x.message)}</p>`}}}
-function ackBody(f){if(!f.ackReq||!f.ackReq.checked||!f.ackWho)return{};const all=f.ackWho.value==='all';
-  return{ack:{require:true,all,roles:all?[]:[...f.querySelectorAll('[data-ackr]:checked')].map(x=>+x.dataset.ackr),groups:all?[]:[...f.querySelectorAll('[data-ackg]:checked')].map(x=>+x.dataset.ackg),due_on:f.ackDue?f.ackDue.value:'',onboard:f.ackOnb?f.ackOnb.checked:undefined}}}
+function ackBody(f){if(!f.ackReq||!f.ackReq.checked||!f.ackWho)return{};const all=f.ackWho.value==='all'||f.ackWho.value==='everyone';
+  return{ack:{require:true,all:f.ackWho.value==='all',everyone:f.ackWho.value==='everyone'||undefined,roles:all?[]:[...f.querySelectorAll('[data-ackr]:checked')].map(x=>+x.dataset.ackr),groups:all?[]:[...f.querySelectorAll('[data-ackg]:checked')].map(x=>+x.dataset.ackg),due_on:f.ackDue?f.ackDue.value:'',onboard:f.ackOnb?f.ackOnb.checked:undefined}}}
 const ackNote=r=>r&&r.ack?` ${r.ack.people} ${r.ack.people===1?'person was':'people were'} asked to confirm they’ve read it by ${esc(fmtDate(r.ack.due_on))}.`:'';
 // Acknowledging: the version opens with its changes marked, and a bar to confirm.
 let ACKING=null;
@@ -2869,13 +2871,62 @@ async function dlgRender(el,admin){let L,people;try{[L,people,DOCS]=await Promis
     $('#fDc').onsubmit=async e=>{e.preventDefault();const f2=e.target;try{await api('PUT',`/api/delegations/${x.id}`,{delegate_id:+f2.who.value,starts_on:f2.from.disabled?undefined:f2.from.value,ends_on:f2.to.value});closeGen();dlgRender(el,admin)}catch(er){$('#eDc').textContent=er.message}}});
 }
 
+/* ----- RM-55 organization-wide documents ----- */
+let ORGW=null;const orgw=async(force)=>{if(!ORGW||force)ORGW=await api('GET','/api/orgwide').catch(()=>({heading:'Organization-wide',categories:[]}));return ORGW};
+const ORGH=()=>(ORGW&&ORGW.heading)||'Organization-wide';
+// In a document's settings: where it's listed for everyone. Approvers in its department set it; it takes effect at the next publish.
+function orgBlock(){const d=SRV.doc,o=d.org||{},C=(ORGW&&ORGW.categories||[]).filter(c=>c.dept_ids.includes(d.dept_id));
+  if(AGR()||!C.length&&!o.cat&&!o.wait)return'';const nm=id=>((ORGW.categories||[]).find(c=>c.id===id)||{}).name||'a removed category';
+  const now=o.wait?`Waiting for a site admin to confirm it for <b>${esc(nm(o.wait))}</b>.`:o.cat?`Listed for everyone under <b>${esc(ORGH())} → ${esc(nm(o.cat))}</b>.`:'Not listed for everyone.';
+  const nxt=o.next===-1?' At its next publish it comes out.':o.next>0?` At its next publish it goes to <b>${esc(nm(o.next))}</b>.`:'';
+  const may=SRV.can.approve&&!(SRV.records||{}).archived,open=d.visibility==='all';
+  const cur=o.next===-1?'':o.next>0?o.next:(o.wait||o.cat||'');
+  return`<div class="box orgb"><b>${esc(ORGH())}</b><p class="sub2">${now}${nxt} Documents here show once to everyone, above their departments, grouped by category. ${esc(d.dept_code)} still owns, edits and approves it.</p>
+    ${may?(open||o.cat||o.wait?`<form class="form row2" id="fOrg" style="align-items:end"><label style="flex:1">List it under<select name="cat"><option value="">Not ${esc(ORGH().toLowerCase())}</option>${C.map(c=>`<option value="${c.id}"${+cur===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><button>Save</button></form><p class="mut13">Takes effect when it’s next published, so it goes through the usual sign-off.${ORGW.confirm?' The first time, a site admin confirms it too.':''}</p><div class="err" id="eOrg"></div>`
+      :'<p class="mut13">Only documents open to everyone can be listed here. Change “Who can read the published version” first.</p>'):'<p class="mut13">People who can approve and publish in its department change this.</p>'}</div>`}
+function wireOrg(){const f=$('#fOrg');if(!f)return;f.onsubmit=async e=>{e.preventDefault();try{const r=await api('PUT',`/api/docs/${SRV.doc.id}/orgwide`,{category_id:f.cat.value?+f.cat.value:null});SRV.doc.org={...(SRV.doc.org||{}),next:r.next};
+  const box=f.closest('.orgb');box.outerHTML=orgBlock();wireOrg();barNote(r.next==null?'No change waiting.':r.next===-1?'It comes out at its next publish.':'It’s listed for everyone from its next publish.')}catch(x){$('#eOrg').textContent=x.message}}}
+
+// Admin → Site → Organization-wide documents
+async function orgwPage(el){const [W,,DP,WT]=await Promise.all([orgw(true),null,Promise.resolve(ME.depts),api('GET','/api/admin/orgwide/waiting')]);
+  const depts=(Array.isArray(DP)?DP:DP.depts||[]).filter(d=>!d.practice),L=W.categories;
+  const dn=ids=>ids.map(id=>(depts.find(d=>d.id===id)||{}).code).filter(Boolean).join(', ')||'No department yet';
+  el.innerHTML=`<p class="lede">Documents that apply to every employee, such as personnel rules, administrative instructions and organization policies, can be listed once for everyone, above “Your departments”, grouped by category. The department that issues each one still owns, edits and approves it. Only documents open to everyone can be listed, and only by people who can approve and publish in a department you allow below; it takes effect at the document’s next publish.</p>
+    ${WT.length?`<div class="box"><h3>Waiting for your OK</h3>${WT.map(d=>`<div class="row2 orgw"><span style="flex:1"><a href="#doc-${d.id}">${esc(d.title)}</a> <span class="tag">${esc(d.dept)}</span> → <b>${esc(d.category)}</b></span><button type="button" class="pri" data-owok="${d.id}">Confirm</button><button type="button" data-owno="${d.id}">Decline…</button></div>`).join('')}</div>`:''}
+    <form class="form box" id="fOw"><label>Heading over them<input name="heading" maxlength="60" value="${esc(W.heading)}" placeholder="Organization-wide"></label><p class="sub2">For example “Required Reading”, to match what your organization already calls it.</p>
+      <label class="chk"><input type="checkbox" name="confirm"${W.confirm?' checked':''}> <span>A site admin confirms each document’s first move in, before it shows. Later versions publish as usual.</span></label>
+      <div class="err" id="eOw"></div><button class="pri" style="justify-self:start">Save</button></form>
+    <h3>Categories</h3><p class="sub2">In this order on the Documents page. Tick the departments that may publish into each.</p>
+    ${L.map((c,i)=>`<details class="box orgc" data-oc="${c.id}"><summary><b>${esc(c.name)}</b> <span class="mut13">${esc(dn(c.dept_ids))}</span></summary><div class="form">
+      <label>Name<input data-ocn value="${esc(c.name)}" maxlength="80"></label>
+      <fieldset class="permgrid"><legend>Departments that may publish into it</legend>${depts.map(d=>`<label class="chk"><input type="checkbox" data-ocd value="${d.id}"${c.dept_ids.includes(d.id)?' checked':''}> <span>${esc(d.code)} · ${esc(d.name)}</span></label>`).join('')}</fieldset>
+      <div class="row2"><button type="button" class="pri" data-ocs>Save</button><button type="button" data-ocm="up"${i?'':' disabled'}>Move up</button><button type="button" data-ocm="down"${i<L.length-1?'':' disabled'}>Move down</button><button type="button" class="bad" data-ocx>Delete…</button></div><div class="err" data-oce></div></div></details>`).join('')||'<p class="mut13">No categories yet, so nothing can be listed for everyone.</p>'}
+    <form class="form row2" id="fOcN" style="align-items:end"><label style="flex:1">New category<input name="name" maxlength="80" placeholder="For example: Rules and Regulations"></label><button>Add</button></form><div class="err" id="eOcN"></div>`;
+  const again=()=>orgwPage(el);
+  $('#fOw').onsubmit=async e=>{e.preventDefault();try{await api('PUT','/api/admin/orgwide',{heading:e.target.heading.value,confirm:e.target.confirm.checked});again().then(()=>el.insertAdjacentHTML('afterbegin','<p class="reqnote" role="status">Saved.</p>'))}catch(x){$('#eOw').textContent=x.message}};
+  $('#fOcN').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','/api/admin/orgwide/categories',{name:e.target.name.value,dept_ids:[]});await again();const b=el.querySelector(`[data-oc="${r.id}"]`);if(b)b.open=true}catch(x){$('#eOcN').textContent=x.message}};
+  el.querySelectorAll('[data-oc]').forEach(b=>{const id=+b.dataset.oc,er=b.querySelector('[data-oce]');
+    b.querySelector('[data-ocs]').onclick=async()=>{try{await api('PUT',`/api/admin/orgwide/categories/${id}`,{name:b.querySelector('[data-ocn]').value,dept_ids:[...b.querySelectorAll('[data-ocd]:checked')].map(x=>+x.value)});again().then(()=>el.insertAdjacentHTML('afterbegin','<p class="reqnote" role="status">Saved.</p>'))}catch(x){er.textContent=x.message}};
+    b.querySelectorAll('[data-ocm]').forEach(m=>m.onclick=async()=>{try{await api('PUT',`/api/admin/orgwide/categories/${id}`,{move:m.dataset.ocm});again()}catch(x){er.textContent=x.message}});
+    b.querySelector('[data-ocx]').onclick=async e=>{const x=e.target;if(!x.dataset.armed){x.dataset.armed=1;x.textContent='Click to confirm';return}try{await api('DELETE',`/api/admin/orgwide/categories/${id}`,{});again()}catch(y){er.textContent=y.message;delete x.dataset.armed;x.textContent='Delete…'}}});
+  el.querySelectorAll('[data-owok]').forEach(b=>b.onclick=async()=>{try{await api('POST',`/api/admin/orgwide/waiting/${b.dataset.owok}`,{ok:true});again()}catch(x){alert2(x)}});
+  el.querySelectorAll('[data-owno]').forEach(b=>b.onclick=async()=>{const n=prompt('Why not? Its department’s approvers are told (optional).');if(n===null)return;try{await api('POST',`/api/admin/orgwide/waiting/${b.dataset.owno}`,{ok:false,note:n});again()}catch(x){alert2(x)}});
+}
+
+// In the publish dialogs: what this publish does to the organization-wide list
+function orgNote(){const o=SRV.doc.org||{};if(o.next==null||!ORGW)return'';const nm=((ORGW.categories||[]).find(c=>c.id===o.next)||{}).name;
+  return`<p class="note2">${o.next===-1?`Publishing also takes it out of <b>${esc(ORGH())}</b>.`:`Publishing also lists it for everyone under <b>${esc(ORGH())} → ${esc(nm||'')}</b>${ORGW.confirm&&!o.cat?', once a site admin confirms it':''}.`}</p>`}
+
 /* ----- home: documents ----- */
 async function viewHome(){
-  const [docs,me,DB]=await Promise.all([api('GET','/api/docs'),api('GET','/api/me').catch(()=>ME),api('GET','/api/dashboard').catch(()=>({cards:[],caught_up:true}))]);ME=me;
+  const [docs,me,DB]=await Promise.all([api('GET','/api/docs'),api('GET','/api/me').catch(()=>ME),api('GET','/api/dashboard').catch(()=>({cards:[],caught_up:true})),orgw(true)]);ME=me;
   // Your own departments first, the most you can do first; then departments you have read access to;
   // then every other department once, with whatever it publishes to everyone.
   // RM-39.8: an agreement also shows under each department its union covers
-  const listOf=dp=>docs.filter(d=>d.dept_id===dp.id||(d.type==='agreement'&&d.agr_union_id&&(dp.union_ids||[]).includes(d.agr_union_id)));
+  // RM-55: organization-wide documents are listed once, above everything, and only in their own department's group besides
+  const OC=ORGW.categories||[],ORGD=docs.filter(d=>d.org_cat_id&&OC.some(c=>c.id===d.org_cat_id));
+  const listOf=dp=>docs.filter(d=>(d.dept_id===dp.id&&(!ORGD.includes(d)||mine.includes(dp)))||(d.type==='agreement'&&d.agr_union_id&&(dp.union_ids||[]).includes(d.agr_union_id)));
+  const ACK={};((DB.cards||[]).find(c=>c.key==='acks')||{items:[]}).items.forEach(x=>{const m=/#doc-(\d+)/.exec(x.link||'');if(m)ACK[m[1]]=(ACK[m[1]]||0)+1});
   // RM-40: lists fold; your own departments start unfolded, the rest folded, and PACT remembers what you change
   const FO={...(ME.user.folds||{})},NEED=DB.needs||{};
   const folded=(dp,def)=>('d'+dp.id) in FO?FO['d'+dp.id]:def;
@@ -2887,7 +2938,7 @@ async function viewHome(){
     return`<div class="dl${f?' fold':''}" data-fk="d${dp.id}"><div class="dh"><button type="button" class="dfold" aria-expanded="${!f}" aria-controls="dlb${dp.id}"><span class="car" aria-hidden="true">▾</span><span>${esc(dp.code)} · ${esc(dp.name)}${dp.practice?' <span class="tag warn">Practice</span>':''}</span><span class="dcnt">${L.length?`${L.length} document${L.length>1?'s':''}`:'No documents'}</span>${w?`<span class="tag warn">${w} waiting for you</span>`:''}</button><span class="row2">${tag}${btn}</span></div>
     <div class="dlb" id="dlb${dp.id}">${L.map(d=>row(d,dp)).join('')||`<div class="drow" style="cursor:default;color:var(--mut)">${empty}</div>`}</div></div>`};
   const row=(d,dp)=>`<div class="drow" data-doc="${d.id}" role="link" tabindex="0"><span class="t">${esc(d.title)}</span>
-    <span class="tag">${esc(typeLabel(d.type))}</span>${dp&&d.dept_id!==dp.id?`<span class="tag" title="Kept by ${esc(d.dept_name)}; listed here because it covers this department’s union">From ${esc(d.dept_code)}</span>`:''}${NEED[d.id]?`<span class="tag warn">${NEED[d.id]} waiting for you</span>`:''}${d.visibility==='department'?'<span class="tag dept">Department only</span>':''}
+    <span class="tag">${esc(typeLabel(d.type))}</span>${dp&&d.dept_id!==dp.id?`<span class="tag" title="Kept by ${esc(d.dept_name)}; listed here because it covers this department’s union">From ${esc(d.dept_code)}</span>`:''}${NEED[d.id]?`<span class="tag warn">${NEED[d.id]} waiting for you</span>`:''}${d.visibility==='department'?'<span class="tag dept">Department only</span>':''}${ORGD.includes(d)&&dp?`<span class="tag" title="Listed for everyone under ${esc(ORGH())}">${esc(ORGH())}</span>`:''}${ACK[d.id]?'<span class="tag warn">To acknowledge</span>':''}
     ${d.published_version?`<span class="tag good">Published v${d.published_version}</span>`:'<span class="tag">Not published</span>'}
     ${d.can.readDraft&&d.draft_state==='submitted'?'<span class="tag warn">Waiting for approval</span>':''}${d.open_memos?`<span class="tag">${d.open_memos} memo${d.open_memos>1?'s':''}</span>`:''}</div>`;
   showShell(`${topBar()}<div class="sh-main">
@@ -2897,6 +2948,9 @@ async function viewHome(){
   ${DB.caught_up?`<p class="caught">You’re all caught up.${DB.cards.length?'':' Nothing is waiting for you.'}</p>`:''}
   ${DB.cards.length?`<div class="cards">${DB.cards.map(dashCard).join('')}</div>`:''}
   <div class="dtop"><h2>Documents</h2><span class="sp"></span><button type="button" class="mini" data-folds="1">Fold all</button><button type="button" class="mini" data-folds="0">Unfold all</button><a class="mini" href="#archived">Archived documents</a></div><p class="lede">Published documents that are open to everyone can be read by anyone with a PACT account. Drafts, department-only documents and department-only sections stay inside their department.</p>
+  ${ORGD.length?`<h3 class="orgh">${esc(ORGH())}</h3>${OC.map(c=>{const L=ORGD.filter(d=>d.org_cat_id===c.id);if(!L.length)return'';const f=('o'+c.id) in FO?FO['o'+c.id]:false,ak=L.reduce((n,d)=>n+(ACK[d.id]||0),0),w=L.reduce((n,d)=>n+(NEED[d.id]||0),0);
+    return`<div class="dl orgl${f?' fold':''}" data-fk="o${c.id}"><div class="dh"><button type="button" class="dfold" aria-expanded="${!f}" aria-controls="dlbo${c.id}"><span class="car" aria-hidden="true">▾</span><span>${esc(c.name)}</span><span class="dcnt">${L.length} document${L.length>1?'s':''}</span>${ak?`<span class="tag warn">${ak} to acknowledge</span>`:''}${w?`<span class="tag warn">${w} waiting for you</span>`:''}</button></div>
+    <div class="dlb" id="dlbo${c.id}">${L.map(d=>row(d,null).replace('<span class="tag">',`<span class="tag" title="${esc(d.dept_name)}">${esc(d.dept_code)}</span><span class="tag">`)).join('')}</div></div>`}).join('')}`:''}
   ${mine.length?`<h3>${mine.length>1?'Your departments':'Your department'}</h3>`:''}
   ${mine.map(dp=>deptBox(dp,`<span class="tag">${esc(roleList(dp))||'Member'}</span>`,hasP(dp,'edit')?`<button data-new="${dp.id}">+ New document</button>`:'','No documents yet.',false)).join('')}
   ${granted.length?`<h3>Read access</h3>${granted.map(dp=>deptBox(dp,`<span class="tag">${dp.grant==='restricted'?'Read access, including department-only parts':'Read access'}</span>`,'','Nothing published yet.',true)).join('')}`:''}
@@ -3687,7 +3741,7 @@ function adminSections(){if(!ME)return[];const site=ME.user.is_admin,adm=isAdmin
     ['documents','experts','Subject-matter experts',any&&ME.depts.some(d=>['edit','approve','reviews','people'].some(p=>hasP(d,p))),true],['documents','bin','Recycle bin',anyP('delete'),true],['documents','union','Union shop',adm,true],['documents','types','Document types',adm||site,true],['documents','glossary','Definitions and acronyms',site||anyP('settings'),true],
     ['branding','headers','Default header',hdr,true],['branding','logos','Logos',hdr,true],
     ['records','retention','Retention and holds',!!(ME.records&&(ME.records.records||ME.records.holds)),false],['records','transfers','Transfers and disposal',!!(ME.records&&(ME.records.records||ME.records.holds||ME.records.liaison)),false],['records','log','Activity log',adm,true],['records','csv','Access list (CSV)',adm,true],
-    ['site','depts','Departments',site,false],['site','county','Organization header and logo',site,false],['site','status','Status and registration',site,false],['site','mail','Email',site,false],['site','backups','Backups',site,false],['site','theme','Color theme',site,false],['site','unions','Unions',site,false],['site','settings','Settings',site,false]].filter(x=>x[3])}
+    ['site','depts','Departments',site,false],['site','county','Organization header and logo',site,false],['site','status','Status and registration',site,false],['site','mail','Email',site,false],['site','backups','Backups',site,false],['site','theme','Color theme',site,false],['site','unions','Unions',site,false],['site','orgwide','Organization-wide documents',site,false],['site','settings','Settings',site,false]].filter(x=>x[3])}
 const adminHash=k=>{const x=adminSections().find(y=>y[1]===k);return x?`admin/${x[0]}/${x[1]}`:'admin'};
 // RM-24.2: one department picker for every per-department section, remembered between visits.
 let admDept=(()=>{try{const v=localStorage.getItem('pact.admDept');return v==='all'?'all':v?+v:null}catch(e){return null}})();
@@ -3730,6 +3784,7 @@ async function viewAdmin(section){
   if(adminTab==='transfers'){await transfersAdmin(el)}
   if(adminTab==='settings'){await siteSettings(el)}
   if(adminTab==='status'){await statusAdmin(el)}
+  if(adminTab==='orgwide'){await orgwPage(el);return}
   if(adminTab==='unions'){const [L,DU]=await Promise.all([api('GET','/api/unions'),api('GET','/api/admin/dept-unions')]);const dOf=u=>DU.filter(d=>d.union_ids.includes(u.id));
     el.innerHTML=`<p class="lede">The unions PACT knows, spelled one way everywhere. Departments pick theirs in Documents → Union shop. A union in use can be renamed (records keep the name as it was when answered) or retired (no longer offered, kept on old records), not deleted.</p>
       <form class="row2" id="fUn" style="margin:0 0 14px"><input name="name" placeholder="Name" required maxlength="120"><input name="code" placeholder="Local number or short code" maxlength="30"><button class="pri">Add union</button><span class="err" id="eUn"></span></form>
@@ -4245,7 +4300,7 @@ function conflictsDialog(){
 async function publishChangeDialog(){
   const rv=SRV.review,open=rv.filter(r=>!r.approved).length,C=SRV.change,lv=VLIST.find(v=>v.version===SRV.doc.latest_version);
   if(!rv.length){gen(`<h2>Nothing to publish yet</h2><p>Nothing in “${esc(C.title)}” differs from the current version.</p><div class="dfoot"><button class="pri" data-close>OK</button></div>`);return}
-  gen(`<h2>Publish “${esc(C.title)}”</h2><p class="sub2">Issues ${lv?edL(lv.edition,(lv.change_no||0)+1):'the next change'}: only ${rv.length===1?'this subsection changes':`these ${rv.length} subsections change`}. Everything else stays as it is, and the changes are copied into the full draft${SRV.changes.length>1?' (other change drafts aren’t affected)':''}.</p>
+  gen(`<h2>Publish “${esc(C.title)}”</h2>${orgNote()}<p class="sub2">Issues ${lv?edL(lv.edition,(lv.change_no||0)+1):'the next change'}: only ${rv.length===1?'this subsection changes':`these ${rv.length} subsections change`}. Everything else stays as it is, and the changes are copied into the full draft${SRV.changes.length>1?' (other change drafts aren’t affected)':''}.</p>
     <p><b>${rv.length-open} of ${rv.length}</b> changed subsection${rv.length===1?'':'s'} signed off.${open?` The other ${open} will be signed off in your name.`:''}</p>
     <form class="form" id="fPub"><label>Takes effect on<input type="date" name="eff" value="${today()}" min="${today()}" required></label>
     <label>Note for the version history (optional)<textarea name="note" rows="2"></textarea></label>
@@ -4395,7 +4450,7 @@ async function stateDialog(kind){
   $('#fSt').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST',`/api/docs/${SRV.doc.id}/${kind}${CQ()}`,{note:e.target.note.value});closeGen();if(toFull){await openDoc(SRV.doc.id,r.into?{change:r.into}:{});barNote(`Sent back. It’s in ${r.into?'its change draft':'the full draft'} again, unlocked for the editors.`);return}await reopen();
     if(kind==='publish'){barNote(`Published version ${r.version}. ${r.changed} subsection${r.changed===1?'':'s'} got your approval stamp.`)}}catch(x){$('#eSt').textContent=x.message}};
 }
-async function publishDialog(){if(SRV.can.assign){await loadAsg();if(!await openReviewsOK())return}
+async function publishDialog(){await orgw();if(SRV.can.assign){await loadAsg();if(!await openReviewsOK())return}
   await flushSave();await refreshReview();
   if(SRV.conflicts.length){conflictsDialog();return}
   if(CV())return publishChangeDialog();
@@ -4420,7 +4475,7 @@ async function publishDialog(){if(SRV.can.assign){await loadAsg();if(!await open
   }
   if(SRV.doc.baseline_fixable&&!await correctChoice())return;
   const lv=VLIST.find(v=>v.version===SRV.doc.latest_version)||{edition:1,change_no:0};
-  gen(`<h2>Publish the whole draft</h2><p class="sub2">Everything in this draft becomes the new version at once. Until it takes effect, everyone keeps reading the current version.</p>
+  gen(`<h2>Publish the whole draft</h2><p class="sub2">Everything in this draft becomes the new version at once. Until it takes effect, everyone keeps reading the current version.</p>${orgNote()}
     <p><b>${rv.length-open} of ${rv.length}</b> changed subsection${rv.length===1?'':'s'} signed off.${open?` The other ${open} will be signed off in your name when you publish.`:''}</p>
     <form class="form" id="fPub"><label>Takes effect on<input type="date" name="eff" value="${today()}" min="${today()}" required></label>
     <label>Name of this change (optional; heads its part of the summary of changes)<input name="title" maxlength="200" placeholder="For example: Annual review 2026"></label>
@@ -4910,11 +4965,11 @@ function approveDialog(){const CH=SRV.chain,C=CV();
   $('#fAp').onsubmit=async e=>{e.preventDefault();try{await flushSave();const r=await api('POST',`/api/docs/${SRV.doc.id}/approve${CQ()}`,{note:e.target.note.value});closeGen();await reopen();
     barNote(r.done?'Approved. All approvals are in: it can be published now.':'Approved. The others in the approval chain have been told.')}catch(x){$('#eAp').textContent=x.message}};
 }
-function settingsDialog(){const d=SRV.doc;
+async function settingsDialog(){await orgw();const d=SRV.doc;
   const agr=!!AGR(),R=SRV.records||{},form=SRV.can.settings&&!R.archived,held=(R.holds||[]).length>0;
   // RM-32.3: a county record (ever published) isn't deleted; nothing on legal hold is
   const del=SRV.can.delete?(held?'<div class="danger"><b>Delete this document</b><p>It’s on legal hold, so it can’t be deleted.</p></div>':R.record?'':`<div class="danger"><b>Delete this document</b><p>${R.non_record?'It’s marked Non-record, so it can be deleted. ':''}Moves it to the recycle bin. It can be restored for ${CF('bin_days')} days, then it’s removed for good.</p><button type="button" class="bad" id="dsDel">Delete document…</button></div>`):'';
-  if(!form){gen(`<h2>Document settings</h2>${R.archived?'<p class="sub2">An archived document is read-only. Bring it back to change its settings.</p>':''}${recordsBlock()}${del}`);if($('#dsDel'))$('#dsDel').onclick=deleteDialog;wireRecords();return}
+  if(!form){gen(`<h2>Document settings</h2>${R.archived?'<p class="sub2">An archived document is read-only. Bring it back to change its settings.</p>':''}${orgBlock()}${recordsBlock()}${del}`);if($('#dsDel'))$('#dsDel').onclick=deleteDialog;wireRecords();wireOrg();return}
   gen(`<h2>Document settings</h2><form class="form" id="fDs"><label>Title<input name="title" value="${esc(d.title)}" required></label>
     ${agr?'<p class="sub2">An agreement is readable by everyone with a PACT account and has no review cycle; its union, term and signed copy are under Agreement.</p>':`<label>Type<select name="type">${[...docTypes(d.dept_id),...(docTypes(d.dept_id).some(t=>t.key===d.type)?[]:[{key:d.type,name:typeLabel(d.type)+' (retired)'}])].map(t=>`<option value="${esc(t.key)}"${d.type===t.key?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
     <label>Who can read the published version<select name="visibility"><option value="all"${d.visibility==='all'?' selected':''}>Everyone with a PACT account</option><option value="department"${d.visibility==='department'?' selected':''}>${esc(d.dept_code)} only</option></select></label>
@@ -4923,8 +4978,8 @@ function settingsDialog(){const d=SRV.doc;
     <p class="sub2" style="margin-top:-6px">Approvers are reminded ${CF('doc_review_lead_days')} days before a full review is due, and when it’s overdue.</p>
     <label>Adopted (original approval date; blank uses the date of the first version in PACT)<input type="date" name="adopted_on" value="${esc(SRV.adopted_on||'')}"></label>`}
     <div class="err" id="eDs"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Save</button></div></form>
-    ${recordsBlock()}${del}`);
-  if($('#dsDel'))$('#dsDel').onclick=deleteDialog;wireRecords();
+    ${orgBlock()}${recordsBlock()}${del}`);
+  if($('#dsDel'))$('#dsDel').onclick=deleteDialog;wireRecords();wireOrg();
   $('#fDs').onsubmit=async e=>{e.preventDefault();try{await api('PUT',`/api/docs/${d.id}/settings`,Object.fromEntries(new FormData(e.target)));closeGen();CV()?reopen():openDoc(d.id,{view:SRV.view})}catch(x){$('#eDs').textContent=x.message}};
 }
 function deleteDialog(){const d=SRV.doc;

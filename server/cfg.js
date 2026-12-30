@@ -50,6 +50,7 @@ const NOTICES = [
   ['role.changed', 'Your role changed'], ['role.edited', 'A role you hold was changed'], ['group.member', 'Added to or taken out of a group'], ['people.change', 'People on a document changed'], ['people.flag', 'Someone’s part on a document needs handing over'], ['delegation', 'A delegation started or ended'], ['delegation.summary', 'What a delegate did while you were away'],
   ['account.password', 'A password was changed or reset'], ['account.email', 'Account email addresses changed'], ['account.name', 'Account name changed'], ['account.deactivated', 'An account was turned off'], ['account.failed', 'Failed sign-ins'],
   ['backup.problem', 'A backup didn’t work (site admins)'],
+  ['orgwide.change', 'A document was added to, moved in or taken out of the organization-wide list (site admins)'], ['orgwide.confirm', 'A document waits for a site admin to confirm it as organization-wide'], ['orgwide.answer', 'A site admin answered about an organization-wide document'],
 ];
 for (const [kind, label] of NOTICES) DEFS.push({ key: `notice.${kind}`, group: 'notices', type: 'notice', def: '', max: 300, label, kind, help: '' });
 const BY = Object.fromEntries(DEFS.map(d => [d.key, d]));

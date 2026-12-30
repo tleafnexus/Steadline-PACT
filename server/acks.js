@@ -25,7 +25,9 @@ async function audience(doc, who) {
   const mr = await db('member_roles').where({ dept_id: doc.dept_id }).select('user_id', 'role_id');
   const gr = await db('group_roles').where({ dept_id: doc.dept_id }).select('group_id', 'role_id');
   const gm = async gids => gids.length ? (await db('group_members').whereIn('group_id', gids).select('user_id')).map(r => r.user_id) : [];
-  if (who.all) {
+  // RM-55: an organization-wide document can ask everyone with a PACT account
+  if (who.everyone) (await db('users').where({ active: true }).select('id')).forEach(u => ids.add(u.id));
+  else if (who.all) {
     mr.forEach(m => ids.add(m.user_id));
     (await gm([...new Set(gr.map(g => g.group_id))])).forEach(id => ids.add(id));
   } else {
@@ -46,6 +48,7 @@ function mount(app, H) {
   const canTrack = acc => acc.approve || acc.people;
 
   async function whoText(doc, who) {
+    if (who.everyone) return 'Everyone with a PACT account';
     if (who.all) return `Everyone in ${(await db('departments').where({ id: doc.dept_id }).first()).code}`;
     const R = (who.roles || []).length ? await db('roles').whereIn('id', who.roles).select('name') : [];
     const G = (who.groups || []).length ? await db('pact_groups').whereIn('id', who.groups).select('name') : [];
@@ -63,7 +66,9 @@ function mount(app, H) {
     const a = req.body && req.body.ack;
     if (!a || !a.require) return null;
     const who = { all: !!a.all, roles: (a.roles || []).map(Number).filter(Boolean), groups: (a.groups || []).map(Number).filter(Boolean) };
-    if (!who.all && !who.roles.length && !who.groups.length) fail(400, 'Choose who has to acknowledge: the whole department, or at least one role or group.');
+    // RM-55: "everyone" only for a document that's organization-wide (or waiting for a site admin's OK)
+    if (a.everyone) { const d = await db('docs').where({ id: doc.id }).first(); if (d.org_cat_id || d.org_cat_wait) { who.everyone = true; who.all = false; who.roles = []; who.groups = []; } }
+    if (!who.everyone && !who.all && !who.roles.length && !who.groups.length) fail(400, 'Choose who has to acknowledge: the whole department, or at least one role or group.');
     const due = isDate(a.due_on) && a.due_on >= today() ? a.due_on : addDays(today(), cfg.get('ack_days'));
     const v = await db('doc_versions').where({ doc_id: doc.id, version }).first();
     const fresh = await getDoc(doc.id);
@@ -86,7 +91,8 @@ function mount(app, H) {
     const roles = await db('roles').where(q => q.where({ dept_id: doc.dept_id }).orWhereNull('dept_id')).orderBy('id');
     const groups = await db('pact_groups').where(q => q.where({ dept_id: doc.dept_id }).orWhereNull('dept_id')).orderBy('name');
     const gsize = {}; if (groups.length) (await db('group_members').whereIn('group_id', groups.map(g => g.id))).forEach(m => { gsize[m.group_id] = (gsize[m.group_id] || 0) + 1; });
-    res.json({ everyone: (await audience(doc, { all: true })).length, onboard: !!doc.ack_onboard,
+    const org = doc.org_cat_id || doc.org_cat_wait || doc.org_cat_next > 0;
+    res.json({ everyone: (await audience(doc, { all: true })).length, onboard: !!doc.ack_onboard, org: org && doc.org_cat_next !== -1 ? (await audience(doc, { everyone: true })).length : null,
       roles: roles.map(r => ({ id: r.id, name: r.name, count: new Set(mr.filter(m => m.role_id === r.id).map(m => m.user_id)).size })).filter(r => r.count),
       groups: groups.map(g => ({ id: g.id, name: g.name, count: gsize[g.id] || 0 })) });
   }));
