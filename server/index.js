@@ -1270,7 +1270,7 @@ const SG_RECS = ['approve', 'amend', 'reject', 'discuss'];
 async function sgOut(rows, content) {
   const L = changes.labels(content || { secs: [] });
   const NA = await nameHist(rows.flatMap(r => [r.user_id, r.decided_by]));
-  return rows.map(r => ({ id: r.id, sub: r.sub, block: r.block, label: (L.get(r.block) || {}).label || null, version: r.version, original: r.original, text: r.text, why: r.why,
+  return rows.map(r => ({ id: r.id, sub: r.sub, block: r.block, label: (L.get(r.block) || {}).label || null, version: r.version, original: r.original, part: r.part || null, text: r.text, why: r.why,
     status: r.status, by: NA(r.user_id, r.created_at), user_id: r.user_id, created_at: r.created_at, decided_by: r.decided_by ? NA(r.decided_by, r.decided_at) : null, decided_at: r.decided_at,
     decision_reason: r.decision_reason, decision_text: r.decision_text, recs: D.J(r.recs, []) }));
 }
@@ -1301,11 +1301,14 @@ app.post('/api/docs/:id/suggestions', wrap(async (req, res) => {
   const L = changes.labels(content), block = str(req.body.block, 40), hit = L.get(block);
   if (!hit || hit.sub === block) fail(400, 'Pick the paragraph or list item to change.');
   const why = str(req.body.why, 2000), text = typeof req.body.text === 'string' ? req.body.text.trim().slice(0, 8000) : '';
+  // RM-57.2: a comment can be about the paragraph's table, or one row of it ("row:3", counted from 0)
+  const part = /^(table|row:\d{1,4})$/.test(String(req.body.part || '')) ? String(req.body.part) : null;
+  if (part && !/\[tbl:/.test(hit.text || '')) fail(400, 'That paragraph has no table.');
   if (why.length < 3) fail(400, 'Say why it should change. The editors need the reason to decide.');
   if (text && text === hit.text) fail(400, 'The suggested wording is the same as the current text.');
   const open = Number((await db('suggestions').where({ doc_id: doc.id, user_id: req.user.id, status: 'open' }).count({ n: '*' }))[0].n);
   if (open >= 50) fail(429, 'You have 50 suggestions waiting on this document. Wait for some to be decided first.');
-  const [id] = (await db('suggestions').insert({ doc_id: doc.id, user_id: req.user.id, sub: hit.sub, block, version: doc.published_version, original: hit.text, text: text || null, why, status: 'open', created_at: now() }).returning('id')).map(r => r.id ?? r);
+  const [id] = (await db('suggestions').insert({ doc_id: doc.id, user_id: req.user.id, sub: hit.sub, block, version: doc.published_version, original: hit.text, part, text: text || null, why, status: 'open', created_at: now() }).returning('id')).map(r => r.id ?? r);
   await audit(req, doc.dept_id, 'suggestion.create', `doc:${doc.id}`, { suggestion: id, block: hit.label });
   await N.notify(await N.docMembers(doc, 'suggestions'), { cat: 'suggestions', kind: 'suggestion.new', actor: req.user.id, doc_id: doc.id, link: docLink(doc.id, 'suggestions'),
     title: `${req.user.name} suggested a change to ${hit.label} in “${doc.title}”`, body: `Reason: ${why}` });

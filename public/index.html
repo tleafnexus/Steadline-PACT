@@ -142,15 +142,16 @@ body.relmode #pages .relnew{box-shadow:inset 4px 0 0 var(--att)}body.relmode .cp
 .relt{float:right;font-size:13px;min-height:28px;padding:2px 10px;margin:0 0 6px 8px;position:relative;z-index:2;opacity:1!important}
 /* RM-57 tables in documents (spans laid out as a table, so they sit inside a paragraph like pictures) */
 .tblw{display:block;overflow-x:auto;margin:.45em 0;max-width:100%;-webkit-overflow-scrolling:touch}
-.tb{display:table;border-collapse:collapse;min-width:50%;font-size:.95em;line-height:1.4}
-.thd{display:table-header-group}.tbd{display:table-row-group}.tbr{display:table-row}
-.tbc,.tbh{display:table-cell;border:1px solid var(--line);padding:5px 9px;vertical-align:top;text-align:left}
+/* a grid, so merged cells can span rows and columns (RM-57.2); rows and groups don't make boxes of their own */
+.tb{display:inline-grid;grid-auto-rows:auto;min-width:50%;font-size:.95em;line-height:1.4;border-top:1px solid var(--line);border-left:1px solid var(--line);vertical-align:top}
+.tb[data-w]{display:grid;width:100%}.thd,.tbd,.tbr{display:contents}
+.tbc,.tbh{display:block;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 9px;text-align:left;min-width:0;overflow-wrap:anywhere}
 .tbh{font-weight:700;background:var(--conc);color:var(--ink)}
-.tbr.tadd>.tbc,.tbr.tadd>.tbh{background:color-mix(in srgb,var(--att) 12%,transparent)}.tbr.tchg>:first-child{box-shadow:inset 4px 0 0 var(--att)}
-@media print{.tblw{overflow:visible;display:block}.tb{width:100%}.tbr{break-inside:avoid;page-break-inside:avoid}.tbc,.tbh{border-color:#666}.tbh{background:#e9e9e9!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.tbr.tadd>.tbc,.tbr.tadd>.tbh,.tbc.cadd,.tbh.cadd{background:color-mix(in srgb,var(--att) 12%,transparent)}.tbr.tchg>:first-child{box-shadow:inset 4px 0 0 var(--att)}
+@media print{.tblw{overflow:visible;display:block}.tb{width:100%}.tbc,.tbh{border-color:#666;break-inside:avoid}.tb{border-color:#666}.tbh{background:#e9e9e9!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .rt .tok.tblchip{display:block;width:fit-content;max-width:100%;margin:6px 0;padding:6px 8px;cursor:pointer;white-space:normal;text-align:left;background:var(--card);border:1px dashed var(--line);border-radius:6px;color:var(--ink)}
 .tbp{display:table;border-collapse:collapse;font-size:12px}.tbpr{display:table-row}.tbpr>span{display:table-cell;border:1px solid var(--line);padding:2px 6px;min-width:56px}.tbpr.h>span{font-weight:700;background:var(--conc)}.tbpc{display:block;font-size:12px;color:var(--mut);margin-top:4px}
-.tbedw{overflow-x:auto;margin:6px 0}.tbed{border-collapse:collapse}.tbed td,.tbed th{padding:2px;vertical-align:top}.tbed textarea{width:100%;min-width:130px;resize:vertical;font:inherit;padding:5px 7px}.tbed tr.h textarea{font-weight:700;background:var(--conc)}
+.tbedw{overflow-x:auto;margin:6px 0}.sgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px 10px}.tbbtns{margin:4px 0}.tbwd{margin:6px 0}.tbwd summary{cursor:pointer}.tbwl{display:inline-flex!important;flex-direction:column;max-width:110px;font-size:13px}.tbed td[rowspan],.tbed td[colspan]{background:color-mix(in srgb,var(--acc) 6%,transparent)}.tbed{border-collapse:collapse}.tbed td,.tbed th{padding:2px;vertical-align:top}.tbed textarea{width:100%;min-width:130px;resize:vertical;font:inherit;padding:5px 7px}.tbed tr.h textarea{font-weight:700;background:var(--conc)}
 /* RM-56 dashboard */
 .cards{align-items:start}.card .cfold{all:unset;cursor:pointer;flex:1;display:flex;gap:6px;align-items:center;min-width:0}.card .cfold:focus-visible{outline:2px solid var(--acct);outline-offset:3px;border-radius:4px}.card .cfold .ccar{font-style:normal;transition:transform .15s;font-size:12px;width:12px;flex:none;color:var(--mut)}.card .cfold .ctl{flex:1;font-weight:600}
 .card.fold .cfold .ccar{transform:rotate(-90deg)}.card.fold ul,.card.fold .cfoot{display:none}.sh-main .card.fold h3{margin:0}.card.fold{padding-bottom:13px}
@@ -377,7 +378,7 @@ mark.chw .pic img{outline:4px solid #d9d9d9}
 #paged .page.phd{padding:6px 0}#paged .page.cover{min-height:9.2in;padding:0}
 #paged .tocl{display:block;text-align:right;font-size:8pt;margin:-2px 0 6px}#paged .tocl a{color:inherit}
 #paged .toc a{display:flex;align-items:baseline;gap:6px}#paged .toc .tt{flex:0 1 auto}#paged .toc .tld{flex:1 1 auto;border-bottom:1.5px dotted #777;transform:translateY(-.25em);min-width:1em}#paged .toc .tpg{flex:0 0 auto;min-width:2.2em;text-align:right}
-#paged table.ptbl{border-collapse:collapse;margin:.4em 0;font-size:.95em;min-width:50%}#paged .ptbl th,#paged .ptbl td{border:1px solid #666;padding:4px 8px;text-align:left;vertical-align:top}#paged .ptbl th{background:#e9e9e9;-webkit-print-color-adjust:exact;print-color-adjust:exact}#paged .ptbl tr{break-inside:avoid}#paged .ptbl tr.tadd td{background:#f1f1f1}#paged .ptbl tr.tchg>:first-child{box-shadow:inset 3px 0 0 #3a3a3a}
+#paged table.ptbl{border-collapse:collapse;margin:.4em 0;font-size:.95em;min-width:50%}#paged .ptbl th,#paged .ptbl td{border:1px solid #666;padding:4px 8px;text-align:left;vertical-align:top}#paged .ptbl th{background:#e9e9e9;-webkit-print-color-adjust:exact;print-color-adjust:exact}#paged .ptbl tr{break-inside:avoid}#paged .ptbl tr.tadd td,#paged .ptbl td.cadd,#paged .ptbl th.cadd{background:#f1f1f1}#paged .ptbl tr.tchg>:first-child{box-shadow:inset 3px 0 0 #3a3a3a}
 #paged .chg.all,#paged mark.chw{background:#e3e3e3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg-blanknote{position:absolute;top:48%;left:0;right:0;text-align:center;font:9pt var(--pf,Arial,sans-serif);color:#444}
 .rep-sheet{width:8.5in;height:11in;box-sizing:border-box;padding:.75in .8in;margin:0 auto 24px;background:#fff;color:#151515;font:11pt var(--pf,Arial,sans-serif);position:relative;box-shadow:0 1px 3px rgba(0,0,0,.25);break-after:page;page-break-after:always}
@@ -721,30 +722,58 @@ const picTok=(id,size,alt,cap)=>`[img:${id}:${size||'m'}:${enc(alt)}:${enc(cap)}
 const picSrc=id=>SRV?`/api/files/${id}`:((S.pics||{})[id]||'');
 const PSZ={s:'Small',m:'Medium',l:'Full width'};
 const picHTML=(id,sz,alt,cap)=>`<span class="pic ${sz}"><img src="${esc(picSrc(id))}" alt="${esc(dec(alt))}" loading="lazy">${cap?`<span class="cap">${esc(dec(cap))}</span>`:''}</span>`;
-/* RM-57 Tables live in the text like pictures: [tbl:H:rows], H is 1 when the first row is a header,
-   rows are split by ";" and cells by ",", each cell URL-encoded (so a table is one "word" to the text
-   tools). Drafts, versions, sign-off and publishing treat a table like any other change. Compare adds
-   the old rows as a third field ([tbl:H:rows:oldrows]), so rows can be marked. */
-const TBL_RE=/\[tbl:([01]):([^\]\s:]*)(?::([^\]\s]*))?\]/g,TBL_ONE=/^\[tbl:[01]:[^\]\s:]*\]$/;
+/* RM-57 Tables live in the text like pictures: [tbl:F:rows]. Rows are split by ";" and cells by ",",
+   each cell URL-encoded (so a table is one "word" to the text tools). F starts with 1 when the first
+   row is a header, then optionally (RM-57.2) "w" and column widths in percent ("w30.0.70", 0 for
+   automatic) and "m" and merged cells as row.column.rows.columns ("m0.0.1.2_2.1.2.1"). Drafts,
+   versions, sign-off and publishing treat a table like any other change. Compare adds the old rows
+   as a third field ([tbl:F:rows:oldrows]), so rows, cells and columns can be marked. */
+const TBL_RE=/\[tbl:([01](?:w[\d.]+)?(?:m[\d._]+)?):([^\]\s:]*)(?::([^\]\s]*))?\]/g,TBL_ONE=/^\[tbl:[01][\w.]*:[^\]\s:]*\]$/;
 const tblRows=b=>String(b||'').split(';').map(r=>r.split(',').map(dec));
-const tblTok=(h,rows)=>`[tbl:${h?1:0}:${rows.map(r=>r.map(c=>enc(String(c??'').replace(/\r/g,''))).join(',')).join(';')}]`;
+const tblMeta=f=>{f=String(f||'0');const w=/w([\d.]+)/.exec(f),m=/m([\d._]+)/.exec(f);
+  return{h:f[0]==='1',w:w?w[1].split('.').map(x=>Math.max(0,Math.min(100,+x||0))):null,m:m?m[1].split('_').map(x=>x.split('.').map(Number)).filter(x=>x.length===4&&x.every(Number.isFinite)&&x[2]>=1&&x[3]>=1&&(x[2]>1||x[3]>1)):[]}};
+const tblFlags=(h,meta)=>{const w=meta&&meta.w&&meta.w.some(Boolean)?'w'+meta.w.map(x=>Math.round(x)||0).join('.'):'',m=meta&&meta.m&&meta.m.length?'m'+meta.m.map(x=>x.join('.')).join('_'):'';return(h?'1':'0')+w+m};
+const tblTok=(h,rows,meta)=>`[tbl:${tblFlags(h,meta)}:${rows.map(r=>r.map(c=>enc(String(c??'').replace(/\r/g,''))).join(',')).join(';')}]`;
 const tblTSV=(h,b)=>tblRows(b).map(r=>r.map(c=>c.replace(/\*\*|__|\*/g,'').replace(/\s*\n\s*/g,' ')).join('\t')).join('\n');
-// Compare: rows that match stay plain; a row between matches that lines up with an old one is "changed"
-// (its cells redlined word by word); any other new row is "added" (marked whole).
-function tblDiff(O,R){const key=r=>r.join('\u0000'),n=O.length,m=R.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
-  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=key(O[i])===key(R[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
-  const match=new Array(m).fill(-1);for(let i=0,j=0;i<n&&j<m;){if(key(O[i])===key(R[j])){match[j]=i;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+// cells hidden under a merged cell: "r.c" -> true; and each merged cell's spans: "r.c" -> [rows, columns]
+const tblCover=M=>{const cov={},span={};(M||[]).forEach(([r,c,rs,cs])=>{span[r+'.'+c]=[rs,cs];for(let i=r;i<r+rs;i++)for(let k=c;k<c+cs;k++)if(i!==r||k!==c)cov[i+'.'+k]=true});return{cov,span}};
+// Compare (RM-57.2): columns are lined up first (by the header row when there is one, else by their
+// contents), so an added column is marked as a column, not as every row changing; then rows are
+// matched on the columns both versions have. A matched row stays plain; a row between matches that
+// lines up with an old one is "changed", with only its changed cells redlined; any other row is
+// "added", marked whole. In the other direction (the old text against the new), removed rows and
+// columns show the same way.
+function tblCols(O,R,hdr){const nO=Math.max(0,...O.map(r=>r.length)),nR=Math.max(0,...R.map(r=>r.length));
+  if(nO===nR)return Array.from({length:nR},(_,c)=>c); // same columns: compared by position (a renamed header is a changed cell)
+  const head=(T,n)=>Array.from({length:n},(_,c)=>((T[0]||[])[c]||'').trim().toLowerCase()),body=(T,n)=>Array.from({length:n},(_,c)=>T.map(r=>r[c]||'').join('\u0000'));
+  const uniq=a=>a.every(Boolean)&&new Set(a).size===a.length,useHead=hdr&&uniq(head(O,nO))&&uniq(head(R,nR));
+  const a=useHead?head(O,nO):body(O,nO),b=useHead?head(R,nR):body(R,nR);
+  const L=Array.from({length:nO+1},()=>new Uint16Array(nR+1));for(let i=nO-1;i>=0;i--)for(let j=nR-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const map=new Array(nR).fill(-1);for(let i=0,j=0;i<nO&&j<nR;){if(a[i]===b[j]){map[j]=i;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  // a gap of unmatched new columns facing a gap of unmatched old ones the same size: changed, not added
+  for(let c=0,o=0;c<nR;){if(map[c]>=0){o=map[c]+1;c++;continue}let e=c;while(e<nR&&map[e]<0)e++;const oe=e<nR?map[e]:nO;if(oe-o===e-c)for(let k=0;k<e-c;k++)map[c+k]=o+k;c=e}
+  return map}
+function tblDiff(O,R,hdr){const cm=tblCols(O,R,hdr),keep=new Set(cm.filter(x=>x>=0));
+  const keyR=r=>cm.map((o,c)=>o>=0?r[c]||'':null).filter(x=>x!==null).join('\u0000'),keyO=r=>cm.filter(o=>o>=0).map(o=>r[o]||'').join('\u0000');
+  const n=O.length,m=R.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=keyO(O[i])===keyR(R[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const match=new Array(m).fill(-1);for(let i=0,j=0;i<n&&j<m;){if(keyO(O[i])===keyR(R[j])){match[j]=i;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  const newCol=c=>cm[c]<0,mark=c=>c?'\u0001'+c+'\u0002':c;
   const out=[];let oi=0;
-  for(let j=0;j<m;){if(match[j]>=0){out.push({cls:'',cells:R[j]});oi=match[j]+1;j++;continue}
+  for(let j=0;j<m;){if(match[j]>=0){out.push({cls:'',cells:R[j].map((c,ci)=>newCol(ci)?mark(c):c),cc:R[j].map((c,ci)=>newCol(ci)?'cadd':'')});oi=match[j]+1;j++;continue}
     let j2=j;while(j2<m&&match[j2]<0)j2++;const oEnd=j2<m?match[j2]:n,olds=O.slice(oi,oEnd);
     for(let t=j;t<j2;t++){const o=olds[t-j];
-      out.push(o?{cls:'chg',cells:R[t].map((c,ci)=>(o[ci]||'')===c?c:wdiff(o[ci]||'',c).raw)}:{cls:'add',cells:R[t].map(c=>c?'\u0001'+c+'\u0002':c)})}
+      if(o){const cc=[],cells=R[t].map((c,ci)=>{if(newCol(ci)){cc.push('cadd');return mark(c)}const was=o[cm[ci]]||'';if(was===c){cc.push('');return c}cc.push('cchg');return wdiff(was,c).raw});out.push({cls:'chg',cells,cc})}
+      else out.push({cls:'add',cells:R[t].map(mark),cc:R[t].map(()=>'')})}
     oi=oEnd;j=j2}
   return out}
-function tblHTML(h,b,old){const R=tblRows(b),rows=old!=null?tblDiff(old?tblRows(old):[],R):R.map(c=>({cls:'',cells:c})),n=Math.max(1,...R.map(r=>r.length));
-  const row=(r,th)=>`<span class="tbr${r.cls?' t'+r.cls:''}" role="row">${Array.from({length:n},(_,i)=>`<span class="${th?'tbh':'tbc'}" role="${th?'columnheader':'cell'}">${fmt(r.cells[i]||'')}</span>`).join('')}</span>`;
-  const H=h==='1'&&rows.length?rows[0]:null,body=H?rows.slice(1):rows;
-  return`<span class="tblw"><span class="tb" role="table">${H?`<span class="thd" role="rowgroup">${row(H,1)}</span>`:''}<span class="tbd" role="rowgroup">${body.map(r=>row(r,0)).join('')}</span></span></span>`}
+function tblHTML(f,b,old){const M=tblMeta(f),R=tblRows(b),n=Math.max(1,...R.map(r=>r.length)),{cov,span}=tblCover(M.m);
+  const rows=old!=null?tblDiff(old?tblRows(old):[],R,M.h):R.map(c=>({cls:'',cells:c,cc:[]}));
+  const cols=Array.from({length:n},(_,i)=>M.w&&M.w[i]?`minmax(min-content,${M.w[i]}%)`:'auto').join(' ');
+  const row=(r,ri,th)=>`<span class="tbr${r.cls?' t'+r.cls:''}" role="row">${Array.from({length:n},(_,i)=>{if(cov[ri+'.'+i])return'';const sp=span[ri+'.'+i];
+    return`<span class="${th?'tbh':'tbc'}${r.cc&&r.cc[i]?' '+r.cc[i]:''}" role="${th?'columnheader':'cell'}"${sp?` style="grid-row:span ${sp[0]};grid-column:span ${sp[1]}" aria-rowspan="${sp[0]}" aria-colspan="${sp[1]}" data-rs="${sp[0]}" data-cs="${sp[1]}"`:''}>${fmt(r.cells[i]||'')}</span>`}).join('')}</span>`;
+  const H=M.h&&rows.length?rows[0]:null,body=H?rows.slice(1):rows;
+  return`<span class="tblw"><span class="tb" role="table" style="grid-template-columns:${cols}"${M.w&&M.w.some(Boolean)?` data-w="${M.w.join('.')}"`:''}>${H?`<span class="thd" role="rowgroup">${row(H,0,1)}</span>`:''}<span class="tbd" role="rowgroup">${body.map((r,k)=>row(r,k+(H?1:0),0)).join('')}</span></span></span>`}
 const fmt=s=>{const P=[],T=[];let h=esc(s).replace(TBL_RE,(x,hh,b,o)=>{T.push([hh,b,o]);return`\u0006${T.length-1}\u0006`}).replace(PIC_RE,(x,id,sz,alt,cap)=>{P.push([id,sz,alt,cap]);return`\u0003${P.length-1}\u0003`});
   h=xrefs(cites(h)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/\n/g,'<br>');
   return h.replace(/\u0003(\d+)\u0003/g,(x,i)=>picHTML(...P[i])).replace(/\u0006(\d+)\u0006/g,(x,i)=>tblHTML(...T[i]))};
@@ -1021,7 +1050,7 @@ let LEGACY_LOGO=''; // RM-49.1: the logo older documents fall back to, on a site
 let CMP=null; // {idx:Map(id->{text,label}), base, title, notesFor(subId)->[text]}
 // Whole words (anything between spaces), so "24-hour" or "(see 6.2)" is marked as one word.
 // (a table is always a word of its own, even right against other text: RM-57)
-const tok=t=>t.match(/\[tbl:[01]:[^\]\s]*\]|\s+|(?:(?!\[tbl:[01]:)\S)+/g)||[];
+const tok=t=>t.match(/\[tbl:[01][\w.]*:[^\]\s]*\]|\s+|(?:(?!\[tbl:[01])\S)+/g)||[];
 function wdiff(a,b){
   const A=tok(a),B=tok(b),n=A.length,m=B.length,word=t=>/\S/.test(t);
   const nwB=B.filter(word).length,nwA=A.filter(word).length;
@@ -1061,7 +1090,7 @@ function mk(id,text){
   if(o.text===text)return{cls:'',html:fmt(text)};
   const d=wdiff(o.text,text),cut=(S.meta.chgAll??50)/100;
   if(!d.ins)return{cls:'chg',html:fmt(text)};
-  if(d.ratio>cut)return{cls:'chg all',html:fmt(text)};
+  if(d.ratio>cut&&!/\[tbl:/.test(text))return{cls:'chg all',html:fmt(text)}; // a table's rows and cells are marked inside it (RM-57.2)
   return{cls:'chg',html:marked(d.raw)};
 }
 const hx=(id,what)=>SRV?` hx" data-hist="${id}" title="When did this ${what} change?`:'';
@@ -1072,7 +1101,7 @@ const canSG=()=>!!SRV&&SRV.can_suggest&&(SRV.view==='published'||(SRV.view==='ve
 const sgBtn=id=>canSG()?`<button class="sgb" data-sugg="${id}" title="Suggest new wording for this, with a reason" aria-label="Suggest a change"><span aria-hidden="true">✎</span>Suggest</button>`:'';
 const openSG=()=>SRV&&SRV.view==='draft'&&(SRV.can.edit||SRV.assignment)?SRV.suggestions.filter(x=>x.status==='open'):[];
 function rsgNote(id){const L=openSG().filter(x=>x.block===id);if(!L.length)return'';
-  return L.map(x=>`<div class="rsg"><b>💬 ${esc(x.by)} suggests</b>${x.text?`: <span class="rsgt">${fmt(x.text)}</span>`:' a change'}<div class="rsgw">Why: ${esc(x.why)}</div>${x.recs.length?`<div class="rsgw">${x.recs.map(r=>`${esc(r.name)} recommends: ${esc(REC[r.rec])}`).join(' · ')}</div>`:''}${SRV.can.edit?`<button data-sgdec="${x.id}">Decide…</button>`:''}</div>`).join('')}
+  return L.map(x=>`<div class="rsg"><b>💬 ${esc(x.by)} suggests</b>${x.part?` <span class="tag">about ${esc(sgPart(x))}</span>`:''}${x.text?`: <span class="rsgt">${x.part&&x.part!=='table'?sgRow(x):fmt(x.text)}</span>`:' a change'}<div class="rsgw">Why: ${esc(x.why)}</div>${x.recs.length?`<div class="rsgw">${x.recs.map(r=>`${esc(r.name)} recommends: ${esc(REC[r.rec])}`).join(' · ')}</div>`:''}${SRV.can.edit?`<button data-sgdec="${x.id}">Decide…</button>`:''}</div>`).join('')}
 const REC={approve:'approve',amend:'approve with an amendment',reject:'reject',discuss:'needs discussion'};
 const SGST={open:'Waiting',accepted:'Accepted',modified:'Accepted with changes',done:'Handled in the draft',declined:'Declined',withdrawn:'Withdrawn'};
 function bodyHTML(si,ui,u){let pn=0;const pre=isPre(si);return banner(u.id,'section')+u.blocks.map(b=>{const m=mk(b.id,b.text);
@@ -1232,7 +1261,9 @@ async function buildPagedNow(){
   // printed pages each table becomes a real one. Its header row is kept on it (data-thead) and put
   // back at the top of each page it continues on (pagedTableHeads).
   src.querySelectorAll('.tblw').forEach(w=>{const t=document.createElement('table');t.className='ptbl';
-    const row=(r,tag)=>{const tr=document.createElement('tr');const c=[...r.classList].filter(x=>x!=='tbr');if(c.length)tr.className=c.join(' ');r.querySelectorAll(':scope>span').forEach(x=>{const d=document.createElement(tag);d.innerHTML=x.innerHTML;tr.appendChild(d)});return tr};
+    const row=(r,tag)=>{const tr=document.createElement('tr');const c=[...r.classList].filter(x=>x!=='tbr');if(c.length)tr.className=c.join(' ');r.querySelectorAll(':scope>span').forEach(x=>{const d=document.createElement(tag);d.innerHTML=x.innerHTML;
+      if(x.dataset.rs>1)d.rowSpan=+x.dataset.rs;if(x.dataset.cs>1)d.colSpan=+x.dataset.cs;const k=[...x.classList].filter(y=>y==='cadd'||y==='cchg');if(k.length)d.className=k.join(' ');tr.appendChild(d)});return tr};
+    const tbw=w.querySelector('.tb');if(tbw&&tbw.dataset.w){const cg=document.createElement('colgroup');tbw.dataset.w.split('.').forEach(x=>{const col=document.createElement('col');if(+x)col.style.width=x+'%';cg.appendChild(col)});t.appendChild(cg);t.style.width='100%'}
     const hd=w.querySelector('.thd');if(hd){const th=document.createElement('thead');hd.querySelectorAll('.tbr').forEach(r=>th.appendChild(row(r,'th')));t.appendChild(th);t.dataset.thead=th.innerHTML}
     const tb=document.createElement('tbody');w.querySelectorAll('.tbd>.tbr').forEach(r=>tb.appendChild(row(r,'td')));t.appendChild(tb);w.replaceWith(t)});
   pagedTableHeads();
@@ -1586,39 +1617,57 @@ function picDialog(nodeId,picId,isNew){const L=locate(nodeId);if(!L)return;const
     try{const nid=await storePic(x);put(picTok(nid,f.sz.value,f.alt.value.trim(),f.cap.value.trim()));picDialog(nodeId,nid)}catch(er){alert2(er)}};inp.click()}}
 /* RM-57 tables in the editor: a chip in the paragraph that opens a grid. Tab and Shift+Tab move
    between cells; Tab in the last cell adds a row. */
-function tblPrev(h,b){const R=tblRows(b),n=Math.max(1,...R.map(r=>r.length)),cut=t=>{t=t.replace(/\*\*|__|\*/g,'');return t.length>18?t.slice(0,17)+'…':t};
+function tblPrev(f,b){const h=tblMeta(f).h?'1':'0',R=tblRows(b),n=Math.max(1,...R.map(r=>r.length)),cut=t=>{t=t.replace(/\*\*|__|\*/g,'');return t.length>18?t.slice(0,17)+'…':t};
   return`<span class="tbp">${R.slice(0,4).map((r,i)=>`<span class="tbpr${i===0&&h==='1'?' h':''}">${Array.from({length:Math.min(n,4)},(_,k)=>`<span>${esc(cut(r[k]||''))||'&nbsp;'}</span>`).join('')}</span>`).join('')}</span><span class="tbpc">Table · ${R.length} row${R.length===1?'':'s'} × ${n} column${n===1?'':'s'}${R.length>4||n>4?' (part shown)':''} · click to edit</span>`}
 function addTable(t,range){const L=locate(t.dataset.id);if(!L)return;snap();const tok=tblTok(true,[['',''],['','']]),tmp=document.createElement('span');tmp.innerHTML=rtHTML(tok);const node=tmp.firstChild;
   let r=range&&t.contains(range.startContainer)?range:null;if(!r){r=document.createRange();r.selectNodeContents(t);r.collapse(false)}
   r.deleteContents();r.insertNode(node);L.n.text=rtText(t);save();tblDialog(t.dataset.id,tok,true)}
 $('#fmtbar').addEventListener('click',e=>{if(!e.target.closest('[data-tbl-add]'))return;const t=rtOf(document.activeElement);if(!t){barNote&&barNote('Click in a paragraph first, then add the table.');return}addTable(t,RANGE&&t.contains(RANGE.startContainer)?RANGE.cloneRange():null)});
 document.addEventListener('click',e=>{const c=e.target.closest('#main .tok.tblchip');if(!c||RO())return;const t=c.closest('.rt');tblDialog(t.dataset.id,c.dataset.tok)});
-function tblDialog(nodeId,tok,isNew){const L=locate(nodeId);if(!L||!L.n.text.includes(tok))return;const m=/^\[tbl:([01]):([^\]\s:]*)/.exec(tok);
-  let H=m[1]==='1',R=tblRows(m[2]);const w=Math.max(1,...R.map(r=>r.length));R=R.map(r=>[...r,...Array(w-r.length).fill('')]);let cur=[0,0];
+function tblDialog(nodeId,tok,isNew){const L=locate(nodeId);if(!L||!L.n.text.includes(tok))return;const m=/^\[tbl:([01][\w.]*):([^\]\s:]*)/.exec(tok);
+  const meta=tblMeta(m[1]);let H=meta.h,R=tblRows(m[2]),M=meta.m.map(x=>[...x]);const w0=Math.max(1,...R.map(r=>r.length));R=R.map(r=>[...r,...Array(w0-r.length).fill('')]);
+  let W=Array.from({length:w0},(_,i)=>meta.w&&meta.w[i]||0),cur=[0,0];
   gen(`<h2>${isNew?'Table added':'Table'}</h2><p class="sub2">Type in the cells. Tab and Shift+Tab move between them; Tab in the last cell adds a row. The buttons below work on the cell you’re in. **Bold**, *italic* and __underline__ work as in paragraphs.</p>
     <form class="form" id="fTbl"><label class="chk"><input type="checkbox" name="hdr"${H?' checked':''}> <span>First row is a header (it repeats at the top of each printed page)</span></label>
     <div class="tbedw"><table class="tbed" id="tbEd"></table></div>
-    <div class="row2"><button type="button" id="tbAR">+ Row below</button><button type="button" id="tbAC">+ Column to the right</button><button type="button" id="tbRR">Remove this row</button><button type="button" id="tbRC">Remove this column</button><span class="mut13" id="tbAt" aria-live="polite"></span></div>
+    <div class="row2 tbbtns"><button type="button" id="tbAR">+ Row below</button><button type="button" id="tbAC">+ Column to the right</button><button type="button" id="tbRR">Remove this row</button><button type="button" id="tbRC">Remove this column</button></div>
+    <div class="row2 tbbtns"><button type="button" id="tbMR">Merge with the cell to the right</button><button type="button" id="tbMD">Merge with the cell below</button><button type="button" id="tbSp">Split this cell</button><span class="mut13" id="tbAt" aria-live="polite"></span></div>
+    <details class="tbwd"${W.some(Boolean)?' open':''}><summary>Column widths</summary><p class="mut13">In percent of the page width; leave blank to size a column to its contents.</p><div class="row2" id="tbW"></div></details>
     <div class="dfoot"><button type="button" class="bad" id="tbDel">Remove table</button><span class="sp"></span><button type="button" data-close>Cancel</button><button class="pri">Done</button></div></form>`);
   const f=$('#fTbl'),ed=$('#tbEd'),cell=(r,c)=>ed.querySelector(`[data-r="${r}"][data-c="${c}"]`);
-  const sync=()=>{ed.querySelectorAll('textarea').forEach(x=>{R[+x.dataset.r][+x.dataset.c]=x.value})};
-  const go=(r,c,later)=>{const f2=()=>{const x=cell(r,c);if(x){x.focus();x.select()}};if(later)setTimeout(f2,20);else f2()};
-  const draw=at=>{H=f.hdr.checked;const n=R[0].length;
-    ed.innerHTML=`<tbody>${R.map((r,ri)=>`<tr${ri===0&&H?' class="h"':''}>${r.map((v,c)=>`<td><textarea rows="1" data-r="${ri}" data-c="${c}" aria-label="Row ${ri+1}, column ${c+1}${ri===0&&H?' (header)':''}">${esc(v)}</textarea></td>`).join('')}</tr>`).join('')}</tbody>`;
-    ed.querySelectorAll('textarea').forEach(x=>{const fit=()=>{x.style.height='auto';x.style.height=x.scrollHeight+'px'};fit();x.oninput=fit;
-      x.onfocus=()=>{cur=[+x.dataset.r,+x.dataset.c];$('#tbAt').textContent=`Row ${cur[0]+1}, column ${cur[1]+1}`};
-      x.onkeydown=e=>{if(e.key!=='Tab')return;e.preventDefault();const r=+x.dataset.r,c=+x.dataset.c,n=R[0].length;
-        if(e.shiftKey){if(c>0)go(r,c-1);else if(r>0)go(r-1,n-1);return}
-        if(c<n-1)go(r,c+1);else if(r<R.length-1)go(r+1,0);else{sync();R.push(Array(n).fill(''));draw([R.length-1,0])}}});
-    $('#tbRR').disabled=R.length<2;$('#tbRC').disabled=n<2;
+  const sync=()=>{ed.querySelectorAll('textarea').forEach(x=>{R[+x.dataset.r][+x.dataset.c]=x.value});$('#tbW').querySelectorAll('input').forEach(x=>{W[+x.dataset.w]=Math.max(0,Math.min(100,parseInt(x.value)||0))})};
+  const go=(r,c,later)=>{const f2=()=>{const x=cell(r,c)||ed.querySelector('textarea');if(x){x.focus();x.select()}};if(later)setTimeout(f2,20);else f2()};
+  const anchorOf=(r,c)=>M.find(([a,b,rs,cs])=>r>=a&&r<a+rs&&c>=b&&c<b+cs);
+  // keep merged cells inside the table and off each other after rows or columns change
+  const fixM=()=>{const n=R[0].length;M=M.filter(x=>x[0]<R.length&&x[1]<n).map(([a,b,rs,cs])=>[a,b,Math.min(rs,R.length-a),Math.min(cs,n-b)]).filter(x=>x[2]>1||x[3]>1)};
+  const draw=at=>{H=f.hdr.checked;const n=R[0].length,{cov,span}=tblCover(M);
+    ed.innerHTML=`<tbody>${R.map((r,ri)=>`<tr${ri===0&&H?' class="h"':''}>${r.map((v,c)=>{if(cov[ri+'.'+c])return'';const sp=span[ri+'.'+c];
+      return`<td${sp?` rowspan="${sp[0]}" colspan="${sp[1]}"`:''}><textarea rows="${sp?Math.max(1,sp[0]):1}" data-r="${ri}" data-c="${c}" aria-label="Row ${ri+1}, column ${c+1}${sp?`, merged across ${sp[0]>1?sp[0]+' rows':''}${sp[0]>1&&sp[1]>1?' and ':''}${sp[1]>1?sp[1]+' columns':''}`:''}${ri===0&&H?' (header)':''}">${esc(v)}</textarea></td>`}).join('')}</tr>`).join('')}</tbody>`;
+    $('#tbW').innerHTML=W.map((x,i)=>`<label class="tbwl">Column ${i+1}<input type="number" min="0" max="100" data-w="${i}" value="${x||''}" placeholder="auto"></label>`).join('');
+    const all=[...ed.querySelectorAll('textarea')];
+    all.forEach((x,k)=>{const fit=()=>{x.style.height='auto';x.style.height=x.scrollHeight+'px'};fit();x.oninput=fit;
+      x.onfocus=()=>{cur=[+x.dataset.r,+x.dataset.c];const sp=span[cur.join('.')];$('#tbAt').textContent=`Row ${cur[0]+1}, column ${cur[1]+1}${sp?' (merged)':''}`;$('#tbSp').disabled=!sp};
+      x.onkeydown=e=>{if(e.key!=='Tab')return;e.preventDefault();
+        if(e.shiftKey){if(k>0){all[k-1].focus();all[k-1].select()}return}
+        if(k<all.length-1){all[k+1].focus();all[k+1].select()}else{sync();R.push(Array(R[0].length).fill(''));draw([R.length-1,0])}}});
+    $('#tbRR').disabled=R.length<2;$('#tbRC').disabled=n<2;$('#tbSp').disabled=!span[cur.join('.')];
     if(at)go(...at)};
   draw();go(0,0,true);f.hdr.onchange=()=>{sync();draw()};
-  $('#tbAR').onclick=()=>{sync();R.splice(cur[0]+1,0,Array(R[0].length).fill(''));draw([cur[0]+1,0])};
-  $('#tbAC').onclick=()=>{sync();R.forEach(r=>r.splice(cur[1]+1,0,''));draw([cur[0],cur[1]+1])};
-  $('#tbRR').onclick=()=>{if(R.length<2)return;sync();R.splice(cur[0],1);draw([Math.min(cur[0],R.length-1),cur[1]])};
-  $('#tbRC').onclick=()=>{if(R[0].length<2)return;sync();R.forEach(r=>r.splice(cur[1],1));draw([cur[0],Math.min(cur[1],R[0].length-1)])};
+  // rows and columns added inside a merged cell widen it; removed ones narrow it
+  $('#tbAR').onclick=()=>{sync();const at=cur[0]+1;R.splice(at,0,Array(R[0].length).fill(''));M=M.map(([a,b,rs,cs])=>a>=at?[a+1,b,rs,cs]:a+rs>at?[a,b,rs+1,cs]:[a,b,rs,cs]);draw([at,0])};
+  $('#tbAC').onclick=()=>{sync();const at=cur[1]+1;R.forEach(r=>r.splice(at,0,''));W.splice(at,0,0);M=M.map(([a,b,rs,cs])=>b>=at?[a,b+1,rs,cs]:b+cs>at?[a,b,rs,cs+1]:[a,b,rs,cs]);draw([cur[0],at])};
+  $('#tbRR').onclick=()=>{if(R.length<2)return;sync();const at=cur[0];R.splice(at,1);M=M.map(([a,b,rs,cs])=>a>at?[a-1,b,rs,cs]:a+rs>at?[a,b,rs-1,cs]:[a,b,rs,cs]).filter(x=>x[2]>0);fixM();draw([Math.min(at,R.length-1),cur[1]])};
+  $('#tbRC').onclick=()=>{if(R[0].length<2)return;sync();const at=cur[1];R.forEach(r=>r.splice(at,1));W.splice(at,1);M=M.map(([a,b,rs,cs])=>b>at?[a,b-1,rs,cs]:b+cs>at?[a,b,rs,cs-1]:[a,b,rs,cs]).filter(x=>x[3]>0);fixM();draw([cur[0],Math.min(at,R[0].length-1)])};
+  // merging: the cell you're in takes in its neighbour (and whatever that neighbour already covers); the text is kept, joined on a new line
+  const merge=(dr,dc)=>{sync();const [r,c]=cur,a=anchorOf(r,c)||[r,c,1,1],[ar,ac,ars,acs]=a,nr=dr?ar+ars:ar,nc=dc?ac+acs:ac;
+    if(nr>=R.length||nc>=R[0].length){barNote&&barNote('There’s no cell there to merge with.');return}
+    const b=anchorOf(nr,nc)||[nr,nc,1,1];if(dr&&(b[1]!==ac||b[3]!==acs)||dc&&(b[0]!==ar||b[2]!==ars)){alert2(new Error('Those cells don’t line up, so they can’t be merged into one.'));return}
+    const take=R[b[0]][b[1]];if(take.trim())R[ar][ac]=[R[ar][ac],take].filter(x=>x.trim()).join('\n');R[b[0]][b[1]]='';
+    M=M.filter(x=>!(x[0]===ar&&x[1]===ac)&&!(x[0]===b[0]&&x[1]===b[1]));M.push(dr?[ar,ac,ars+b[2],acs]:[ar,ac,ars,acs+b[3]]);draw([ar,ac])};
+  $('#tbMR').onclick=()=>merge(0,1);$('#tbMD').onclick=()=>merge(1,0);
+  $('#tbSp').onclick=()=>{sync();M=M.filter(x=>!(x[0]===cur[0]&&x[1]===cur[1]));draw(cur)};
   const put=nt=>{snap();L.n.text=L.n.text.replace(tok,nt);save();renderMain();if(!SRV)renderOutline()};
-  f.onsubmit=e=>{e.preventDefault();sync();put(tblTok(f.hdr.checked,R));closeGen()};
+  f.onsubmit=e=>{e.preventDefault();sync();fixM();put(tblTok(f.hdr.checked,R,{w:W,m:M}));closeGen()};
   $('#tbDel').onclick=()=>{if(!confirm('Remove this table from the paragraph?'))return;put('');closeGen()}}
 // Put a link or citation at the caret (where it was when the box was last used), or at the end.
 function insertTok(tok){const t=citeFor.ta,L=locate(t.dataset.id);if(!L)return;snap();
@@ -4235,28 +4284,44 @@ document.addEventListener('click',e=>{if(!matchMedia('(hover:none)').matches||e.
   if(t&&t.querySelector(':scope>.sgb,:scope>div>.sgb'))t.classList.toggle('sgsel')});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-sugg]');if(a){e.preventDefault();suggestDialog(a.dataset.sugg);return}
   const d=e.target.closest('[data-sgdec]');if(d){e.preventDefault();decideDialog(+d.dataset.sgdec)}});
+// RM-57.2: what part of a paragraph's table a suggestion is about, in words
+function sgPart(x){if(!x||!x.part)return'';if(x.part==='table')return'the table';const i=+x.part.split(':')[1],m=/\[tbl:([01][\w.]*):([^\]\s:]*)/.exec(x.original||'');
+  const r=m?tblRows(m[2])[i]:null,first=r?(r.find(c=>c.trim())||'').replace(/\*\*|__|\*/g,''):'';return`${m&&tblMeta(m[1]).h&&i===0?'the header row':`row ${i+1}`} of the table${first?` (“${first.length>30?first.slice(0,29)+'…':first}”)`:''}`}
+// a row suggestion shows just that row, its changed cells marked
+function sgRow(x){const i=+x.part.split(':')[1],o=/\[tbl:[01][\w.]*:([^\]\s:]*)/.exec(x.original||''),n=/\[tbl:[01][\w.]*:([^\]\s:]*)/.exec(x.text||'');if(!o||!n)return x.text?fmt(x.text):'';
+  const was=tblRows(o[1])[i]||[],now=tblRows(n[1])[i]||[];return now.map((c,k)=>(was[k]||'')===c?fmt(c):fmt(wdiff(was[k]||'',c).raw).replace(/\u0001/g,'<mark class="cins">').replace(/\u0002/g,'</mark>')).join(' <span class="mut13">|</span> ')}
 function suggestDialog(id){const L=locate(id);if(!L)return;refMap();const lab=XM[id]||'';
+  const T=[...L.n.text.matchAll(TBL_RE)][0],meta=T?tblMeta(T[1]):null,rows=T?tblRows(T[2]):[],PH='⟦table⟧';
+  const show=t=>T?toLabel(t.replace(T[0],PH)):toLabel(t),back=t=>T?t.replace(PH,T[0]):t;
   gen(`<h2>Suggest a change to ${esc(lab)}</h2><p class="sub2">Editors see your suggestion beside the text, and you’ll be told what they decide. It doesn’t change the document by itself.</p>
     <div class="sgcols" style="margin-bottom:8px"><div><span class="sglab">Now</span><div class="sgtx">${fmt(L.n.text)}</div></div></div>
-    <form class="form" id="fSg"><label>Your wording (optional; leave as it is if you’re only pointing out a problem)<textarea name="text" rows="4">${esc(toLabel(L.n.text))}</textarea></label>
+    <form class="form" id="fSg">${T?`<label>About<select name="part"><option value="">The whole paragraph</option><option value="table">The table</option>${rows.map((r,i)=>`<option value="row:${i}">${meta.h&&i===0?'The header row':`Row ${i+1}`}${(r.find(c=>c.trim())||'')?`: ${esc((r.find(c=>c.trim())||'').replace(/\*\*|__|\*/g,'').slice(0,40))}`:''}</option>`).join('')}</select></label>`:''}
+    <div id="sgWord"></div>
     <label>Why should it change? (required)<textarea name="why" rows="3" required placeholder="For example: this no longer matches how we handle it since the new CAD went live"></textarea></label>
     <div class="err" id="eSg"></div><div class="dfoot"><button type="button" data-close>Cancel</button><button class="pri">Send suggestion</button></div></form>`);
-  const f=$('#fSg');f.text.style.height=f.text.scrollHeight+4+'px';f.why.focus();
-  f.onsubmit=async e=>{e.preventDefault();const t=toStore(f.text.value.trim());
-    try{await api('POST',`/api/docs/${SRV.doc.id}/suggestions`,{block:id,text:t===L.n.text?'':t,why:f.why.value});closeGen();await reopen();barNote(`Suggestion sent for ${esc(lab)}. You’ll get a notice when an editor decides. See it under <b>Your suggestions</b>.`)}
+  const f=$('#fSg'),part=()=>f.part?f.part.value:'';
+  const drawWord=()=>{const p=part();
+    if(!p){$('#sgWord').innerHTML=`<label>Your wording (optional; leave as it is if you’re only pointing out a problem)${T?' The table stays where ⟦table⟧ is; to change it, choose it or one of its rows above.':''}<textarea name="text" rows="4">${esc(show(L.n.text))}</textarea></label>`;f.text.style.height=f.text.scrollHeight+4+'px'}
+    else if(p==='table')$('#sgWord').innerHTML='<p class="mut13">Say what should change about the table below. To suggest new wording for a row, choose the row above.</p>';
+    else{const i=+p.split(':')[1],{cov}=tblCover(meta.m);$('#sgWord').innerHTML=`<fieldset class="box"><legend>Your wording for this row (optional)</legend><div class="sgrow">${rows[i].map((c,k)=>cov[i+'.'+k]?'':`<label>Column ${k+1}<textarea data-sgc="${k}" rows="2">${esc(c)}</textarea></label>`).join('')}</div></fieldset>`}};
+  if(f.part)f.part.onchange=drawWord;drawWord();f.why.focus();
+  f.onsubmit=async e=>{e.preventDefault();const p=part();let t='';
+    if(!p)t=back(toStore(f.text.value.trim()));
+    else if(p!=='table'){const i=+p.split(':')[1],nr=rows.map(r=>[...r]);f.querySelectorAll('[data-sgc]').forEach(x=>{nr[i][+x.dataset.sgc]=x.value.trim()});const nt=tblTok(meta.h,nr,meta);t=nt===T[0]?'':L.n.text.replace(T[0],nt)}
+    try{await api('POST',`/api/docs/${SRV.doc.id}/suggestions`,{block:id,part:p||undefined,text:t===L.n.text?'':t,why:f.why.value});closeGen();await reopen();barNote(`Suggestion sent for ${esc(lab)}${p?`, about ${esc(sgPart({part:p,original:L.n.text}))}`:''}. You’ll get a notice when an editor decides. See it under <b>Your suggestions</b>.`)}
     catch(x){$('#eSg').textContent=x.message}};
 }
 // Editors and up: every open suggestion on the document, with where it is and the reason.
 function suggestionsDialog(){const L=openSG();
   gen(`<h2>Suggested changes</h2><p class="sub2">From people who read the published document. Each is shown beside its paragraph in the draft too. Accepting one puts the wording in the draft; it takes effect when the draft is approved and published.</p>
-    ${L.length?`<ul class="sgl">${L.map(x=>`<li><b>${esc(x.label||'(no longer in the draft)')}</b> · ${esc(x.by)}, ${esc(fmtDate(day(x.created_at)))}<div>${x.text?`<span class="rsgt">${fmt(x.text)}</span>`:'<i>No wording suggested</i>'}</div><div class="m">Why: ${esc(x.why)}</div>${x.recs.length?`<div class="m">${x.recs.map(r=>`${esc(r.name)} recommends: ${esc(REC[r.rec])}`).join(' · ')}</div>`:''}
+    ${L.length?`<ul class="sgl">${L.map(x=>`<li><b>${esc(x.label||'(no longer in the draft)')}</b>${x.part?`, ${esc(sgPart(x))}`:''} · ${esc(x.by)}, ${esc(fmtDate(day(x.created_at)))}<div>${x.text?`<span class="rsgt">${x.part&&x.part!=='table'?sgRow(x):fmt(x.text)}</span>`:'<i>No wording suggested</i>'}</div><div class="m">Why: ${esc(x.why)}</div>${x.recs.length?`<div class="m">${x.recs.map(r=>`${esc(r.name)} recommends: ${esc(REC[r.rec])}`).join(' · ')}</div>`:''}
       <div class="row2" style="margin-top:4px">${x.label?`<button data-sgshow="${x.block}">Show it</button>`:''}${SRV.can.edit?`<button class="pri" data-sgdec="${x.id}">Decide…</button>`:''}</div></li>`).join('')}</ul>`:'<p>No suggestions are waiting.</p>'}
     <div class="dfoot"><button class="pri" data-close>Close</button></div>`);
   $('#genBody').querySelectorAll('[data-sgshow]').forEach(b=>b.onclick=()=>{closeGen();goTo(b.dataset.sgshow)});
 }
 function decideDialog(sid){const x=SRV.suggestions.find(z=>z.id===sid);if(!x)return;refMap();const L=locate(x.block),cur=L?L.n.text:null;
   const ins=x.text?fmt(wdiff(cur===null?'':cur,x.text).raw).replace(/\u0001/g,'<mark class="cins">').replace(/\u0002/g,'</mark>'):'<i>No wording suggested</i>';
-  gen(`<h2>Suggestion for ${esc(x.label||'a paragraph')}</h2><p class="sub2">From ${esc(x.by)}, ${esc(fmtDate(day(x.created_at)))}.${x.original!==null&&cur!==null&&x.original!==cur?' The paragraph has changed in the draft since then: compare carefully.':''}</p>
+  gen(`<h2>Suggestion for ${esc(x.label||'a paragraph')}${x.part?`, ${esc(sgPart(x))}`:''}</h2><p class="sub2">From ${esc(x.by)}, ${esc(fmtDate(day(x.created_at)))}.${x.original!==null&&cur!==null&&x.original!==cur?' The paragraph has changed in the draft since then: compare carefully.':''}</p>
     <div class="sgcols"><div><span class="sglab">In the draft now</span><div class="sgtx">${cur===null?'<i>No longer in the draft</i>':fmt(cur)}</div></div><div><span class="sglab">Suggested</span><div class="sgtx">${ins}</div></div></div>
     <p><b>Why:</b> ${esc(x.why)}</p>${x.recs.length?`<div class="recs">${x.recs.map(r=>`<div class="rc"><b>${esc(r.name)}</b> recommends: ${esc(REC[r.rec])}${r.note?` · ${esc(r.note)}`:''}${r.text?`<div class="sgtx" style="margin-top:4px">${fmt(r.text)}</div>`:''}</div>`).join('')}</div>`:''}
     <div id="sgForm"></div><div class="err" id="eDec"></div>
@@ -4272,7 +4337,7 @@ function decideDialog(sid){const x=SRV.suggestions.find(z=>z.id===sid);if(!x)ret
 }
 // Readers: what they've suggested on this document and what happened.
 function mySuggestionsDialog(){const L=SRV.suggestions;
-  gen(`<h2>Your suggestions</h2>${L.length?`<ul class="sgl">${L.map(x=>`<li><b>${esc(x.label||'a paragraph')}</b> <span class="tag ${x.status==='declined'?'warn':x.status==='open'?'':'good'}">${SGST[x.status]}</span> <span class="m">${esc(fmtDate(day(x.created_at)))}</span>
+  gen(`<h2>Your suggestions</h2>${L.length?`<ul class="sgl">${L.map(x=>`<li><b>${esc(x.label||'a paragraph')}</b>${x.part?`, ${esc(sgPart(x))}`:''} <span class="tag ${x.status==='declined'?'warn':x.status==='open'?'':'good'}">${SGST[x.status]}</span> <span class="m">${esc(fmtDate(day(x.created_at)))}</span>
       <div>${x.text?fmt(x.text):'<i>No wording suggested</i>'}</div><div class="m">Why: ${esc(x.why)}</div>
       ${x.decided_by&&x.status!=='withdrawn'?`<div class="m">${esc(SGST[x.status])} by ${esc(x.decided_by)}${x.decision_reason?`: ${esc(x.decision_reason)}`:''}</div>${x.decision_text?`<div class="m">Applied as: ${fmt(x.decision_text)}</div>`:''}`:''}
       ${x.status==='open'?`<button data-sgwd="${x.id}">Withdraw</button>`:''}</li>`).join('')}</ul>`:'<p>You haven’t suggested any changes to this document.</p>'}
@@ -4476,7 +4541,7 @@ async function traceDialog(id,label){
   gen(`<h2>History of ${esc(label)}</h2><p class="sub2">Every published version where this changed${DV()?'. Changes still in the draft aren’t listed until they’re published':''}.</p>
     ${t.length?`<table class="tbl"><thead><tr><th>Version</th><th>What changed</th></tr></thead><tbody>${t.map(x=>`<tr><td style="white-space:nowrap"><b>${x.version}</b><br><span style="font-size:13px;color:var(--mut)">${esc(fmtDate(x.date))}<br>${esc(x.by)}</span></td>
       <td><b>${cn[x.change]||esc(x.change)}</b> as ${esc(x.label)}${x.change==='renumbered'?` (was ${esc(x.was)})`:''}
-      ${x.change==='revised'?`<div class="hdiff">${(d=>d.ins&&d.ratio<=((S.meta.chgAll??50)/100)?marked(d.raw):`<mark class="chw">${fmt(x.text)}</mark>`)(wdiff(x.was,x.text))}</div><div style="font-size:13px;color:var(--mut)">Before: ${fmt(x.was)}</div>`:x.text&&x.change!=='renumbered'?`<div class="hdiff">${fmt(x.text)}</div>`:''}
+      ${x.change==='revised'?`<div class="hdiff">${(d=>d.ins&&(d.ratio<=((S.meta.chgAll??50)/100)||/\[tbl:/.test(x.text))?marked(d.raw):`<mark class="chw">${fmt(x.text)}</mark>`)(wdiff(x.was,x.text))}</div><div style="font-size:13px;color:var(--mut)">Before: ${fmt(x.was)}</div>`:x.text&&x.change!=='renumbered'?`<div class="hdiff">${fmt(x.text)}</div>`:''}
       ${x.note?`<div style="font-style:italic;font-size:14px">Reason: ${esc(x.note)}</div>`:''}</td></tr>`).reverse().join('')}</tbody></table>`:'<p>No published history yet.</p>'}
     <div class="dfoot"><button class="pri" data-close>Close</button></div>`);
 }

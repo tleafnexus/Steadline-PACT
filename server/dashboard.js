@@ -231,7 +231,7 @@ module.exports = function mount(app, H) {
   /* ----- search: titles and text of every document this person can read ----- */
   // RM-57: a table's cells are searched as text: cells split by " | ", rows by " / "
   const dec = v => { try { return decodeURIComponent(v); } catch (e) { return v; } };
-  const tbl = t => String(t || '').replace(/\[tbl:[01]:([^\]\s:]*)(?::[^\]\s]*)?\]/g, (x, b) => ' ' + b.split(';').map(r => r.split(',').map(dec).join(' | ')).join(' / ') + ' ');
+  const tbl = t => String(t || '').replace(/\[tbl:[01][\w.]*:([^\]\s:]*)(?::[^\]\s]*)?\]/g, (x, b) => ' ' + b.split(';').map(r => r.split(',').map(dec).join(' | ')).join(' / ') + ' ');
   const plain = t => tbl(t).replace(/\[#=?[^\]]*\]|\[@[^\]]*\]|\[img:[^\]]*\]/g, '').replace(/\*\*|__|\*/g, '').replace(/\s+/g, ' ').trim();
   app.get('/api/search', wrap(async (req, res) => {
     const u = need(req);

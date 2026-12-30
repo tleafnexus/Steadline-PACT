@@ -19,3 +19,7 @@ You get a notice and a card on the home page, with a due date. Open the document
 
 You can also ask a reviewer to sort the readers' suggestions on their parts: they recommend, and an editor or approver still decides.
 :::
+
+## Suggesting a change to a table
+
+When a paragraph holds a table, **Suggest** asks what it's about: the whole paragraph, the table, or one row. For a row you can reword its cells; for the table, say what should change (a new column, say). Editors see which row you mean beside the paragraph.

@@ -790,6 +790,12 @@ const migrations = [
     if (!(await k.schema.hasColumn('users', 'dash'))) await k.schema.alterTable('users', t => { t.text('dash').nullable(); });
   },
 
+
+  // RM-57.2: a suggestion or comment can be about a paragraph's table, or one row of it
+  async function suggestionPart(k) {
+    if (!(await k.schema.hasColumn('suggestions', 'part'))) await k.schema.alterTable('suggestions', t => { t.string('part', 20).nullable(); });
+  },
+
 ];
 
 // The date an imported, already-approved SOP took effect: its newest subsection approval date.
