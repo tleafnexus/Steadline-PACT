@@ -559,7 +559,7 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;text-decorati
       <label>Page font<select data-m="font" id="f_font"><option value="arial">Arial (county standard)</option><option value="calibri">Calibri (county standard)</option><option value="source">Source Sans (web font)</option></select></label>
       <label id="lmWrap" hidden>Logo<select id="f_lmode"><option value="dept">The department’s logo (or the county logo)</option><option value="own">This document’s own logo</option><option value="none">No logo</option></select></label>
       <label id="lfWrap">Logo (PNG or JPG)<input type="file" accept="image/png,image/jpeg,image/webp" id="f_logo"></label>
-      <label style="align-content:end"><span style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f_appr" data-m="appr"> Show approval line</span></label>
+      <label style="align-content:end"><span style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f_appr" data-m="appr"> Show who approved it</span><span class="mut13" style="display:block;font-weight:400">The approval line in each header, the policy block and the summary of changes. Turn it off for documents issued by the organization rather than a person; PACT still records who approved each version.</span></label>
       <label style="align-content:end"><span style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f_toc" data-m="toc"> Include a table of contents</span></label>
       <label>Definitions and acronyms list<select id="f_gl" data-m="glPlace"><option value="back">At the back, after works cited</option><option value="front">At the front, after the table of contents</option><option value="none">Don’t include one</option></select></label>
       <label style="align-content:end"><span style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="f_acr" data-m="acrPage"> Separate acronym list at the back (the list above keeps the other terms)</span></label>
@@ -1158,7 +1158,7 @@ function scItem(e,why,r){
 function summaryHTML(){
   if(!CMP)return'';
   if(CMP.groups)return`<section class="page sumc" id="r-summary"><h2>Summary of changes</h2><p class="lede2">${esc(CMP.title)}. Newest first. Changed text is shaded, with a bar in the margin; removed text is listed here.</p>
-    ${CMP.groups.map(g=>`<div class="scg"><h3>${esc(g.name)}</h3><div class="scm">${esc(edL(g.edition,g.change_no))} · effective ${esc(fmtDate(g.date))}${g.by?` · approved by ${esc(g.by)}`:''}${g.signed?' · signed copy on file':''}</div>
+    ${CMP.groups.map(g=>`<div class="scg"><h3>${esc(g.name)}</h3><div class="scm">${esc(edL(g.edition,g.change_no))} · effective ${esc(fmtDate(g.date))}${g.by&&S.meta.appr!==false?` · approved by ${esc(g.by)}`:''}${g.signed?' · signed copy on file':''}</div>
       ${g.list.length?`<ol class="sc">${g.list.map(e=>scItem(e,g.notes(e.id),null)).join('')}</ol>`:'<p>No changes to the text.</p>'}</div>`).join('')}</section>`;
   const list=changeList(CMP.base,S),rv=DV()&&SRV.review?Object.fromEntries(SRV.review.map(r=>[r.id,r])):{};
   return`<section class="page sumc" id="r-summary"><h2>Summary of changes</h2><p class="lede2">${esc(CMP.title)}. Changed text is shaded, with a bar in the margin; removed text is listed here.</p>
@@ -2652,7 +2652,7 @@ const textToTpl=(txt,policy)=>{const secs=[];txt.split('\n').forEach(l=>{if(!l.t
 function policyBlock(){if(!S.meta.policy)return'';const D=SRV&&SRV.dates||{},v=x=>x?esc(fmtDate(x)):'—';
   return`<table class="polblk"><tbody><tr><th>Policy number</th><td>${esc(S.meta.polNo||'—')}</td><th>Effective</th><td>${v(D.adopted)}</td></tr>
     <tr><th>Revised</th><td>${D.last_changed&&D.last_changed!==D.adopted?v(D.last_changed):'—'}</td><th>Next review</th><td>${v(D.next_due)}</td></tr>
-    <tr><th>Approved by</th><td colspan="3">${esc(D.approved_by||'—')}</td></tr></tbody></table>`}
+    ${S.meta.appr===false?'':`<tr><th>Approved by</th><td colspan="3">${esc(D.approved_by||'—')}</td></tr>`}</tbody></table>`}
 function typeDialog(t,deptId,done){const site=ME.user.is_admin;t=t||{name:'',visibility:'all',template:null,dept_id:deptId};
   gen(`<h2>${t.id?'Edit':'New'} document type</h2><p class="sub2">${t.dept_id?`For ${esc((ME.depts.find(d=>d.id===t.dept_id)||{}).code||'this department')} only.`:'For the whole county.'} New documents of this type start from its template; documents already made aren’t changed.</p>
     <form class="form" id="fTy"><label>Name<input name="name" required maxlength="80" value="${esc(t.name)}" placeholder="For example: Training guide"></label>
@@ -4153,7 +4153,7 @@ async function viewAdmin(section){
         ${sel('duplex',[['double','Double-sided (each section on its own sheets)'],['single','One-sided']],'Printed')}
         <label>Whole-paragraph shading over (%)<input type="number" name="chgAll" min="0" max="100" step="5" value="${esc(String(h.chgAll))}"></label>
         <label>“Rewritten” over (%)<input type="number" name="rwPct" min="10" max="100" step="5" value="${esc(String(h.rwPct))}"></label>
-        ${chk('appr','Approval line')}${chk('toc','Table of contents')}${chk('cover','Cover page')}${chk('pgOf','“of N” in page numbers')}${chk('coverDue','Next review due on the cover')}${chk('blankNote','The blank-page note on blank pages')}
+        ${chk('appr','Show who approved it (approval line, policy block, summary of changes)')}${chk('toc','Table of contents')}${chk('cover','Cover page')}${chk('pgOf','“of N” in page numbers')}${chk('coverDue','Next review due on the cover')}${chk('blankNote','The blank-page note on blank pages')}
         <div class="err" id="eHd" style="grid-column:1/-1"></div><div class="dfoot" style="grid-column:1/-1"><button type="button" data-close>Cancel</button><button class="pri">Save default</button></div></form>`);
       $('#fHd').onsubmit=async e=>{e.preventDefault();const f=e.target,o={};['layout','accent','font','logoMode','back','pgnum','duplex'].forEach(k=>o[k]=f[k].value);if(!f.accent.dataset.was&&f.accent.value.toLowerCase()===acDef().toLowerCase())o.accent='';['chgAll','rwPct'].forEach(k=>o[k]=Number(f[k].value));['appr','toc','cover','pgOf','coverDue','blankNote'].forEach(k=>o[k]=f[k].checked);
         try{await api('PUT',key==='county'?'/api/header-default':`/api/depts/${key}/header-default`,{header:o});closeGen();viewAdmin()}catch(x){$('#eHd').textContent=x.message}}};

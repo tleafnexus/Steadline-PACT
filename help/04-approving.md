@@ -42,3 +42,7 @@ You adopt, extend or rescind memos. PACT reminds you when one's yearly review is
 ## Listing a document for everyone
 
 If your department may publish organization-wide documents (a site admin decides), open **Document → Settings** and choose a category under the organization-wide heading. Only documents open to everyone qualify. The change takes effect when the document is next published, so it goes through your usual sign-off; the publish dialog says so. When you publish one, you can ask **everyone with a PACT account** to confirm they've read it. To take it out, choose "Not organization-wide" and publish again.
+
+## Documents issued by the organization
+
+Some documents, such as personnel rules, are issued by the organization rather than signed by one person. To leave the approver's name off, open **Document → Header template** and untick **Show who approved it**, then **Save header**. That takes the name off the approval line in every header, the "Approved by" row of the policy block and the summary of changes. PACT still records who approved and published each version, in the document's history and the activity log. To make it the default for new documents, untick it under **Admin → Branding → Default header**.
