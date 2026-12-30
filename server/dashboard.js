@@ -171,10 +171,12 @@ module.exports = function mount(app, H) {
     changed.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     // RM-26: changes you're asked to confirm you've read (new joiners are asked here too)
     if (!req.viewAs && H.ackSyncJoiners) await H.ackSyncJoiners(u);
-    const acks = [];
+    const acks = [], orgHeading = (await require('./orgwide').settings()).heading;
     for (const a of (H.acksOf ? await H.acksOf(u) : []).filter(a => !a.acked_at).sort((x, y) => x.due_on.localeCompare(y.due_on))) {
       const soonDue = a.due_on <= addDays(T, 2);
-      acks.push({ title: a.title, sub: `${a.label} · ${a.overdue ? `was due ${a.due_on}` : `due ${a.due_on}`}`, tag: a.overdue ? 'Overdue' : null, warn: a.overdue || soonDue, link: `#doc-${a.doc_id}-ack-${a.id}`, at: a.due_on });
+      // RM-56: an organization-wide document (RM-55) says so, under the site's own heading
+      const od = orgHeading && (await db('docs').where({ id: a.doc_id }).first() || {}).org_cat_id;
+      acks.push({ title: a.title, sub: `${od ? `${orgHeading} · ` : ''}${a.label} · ${a.overdue ? `was due ${a.due_on}` : `due ${a.due_on}`}`, tag: a.overdue ? 'Overdue' : null, warn: a.overdue || soonDue, link: `#doc-${a.doc_id}-ack-${a.id}`, at: a.due_on });
       const c = changed.find(x => x.link && x.link.startsWith(`#doc-${a.doc_id}`) && !x.ack);
       if (c) Object.assign(c, { tag: 'Confirm you’ve read it', ack: true, link: `#doc-${a.doc_id}-ack-${a.id}` });
     }
@@ -213,6 +215,8 @@ module.exports = function mount(app, H) {
     for (const it of [...signoff, ...sentBack, ...acks, ...reviews.filter(r => !r.tag || r.tag === 'Overdue'), ...expert, ...reports, ...memoDecide, ...due, ...sugg]) {
       const m = /^#doc-(\d+)/.exec(it.link || ''); if (m) needs[m[1]] = (needs[m[1]] || 0) + 1;
     }
+    // RM-56: cards that ask for action come first; reference cards after (each person can reorder)
+    cards.sort((a, b) => (b.action ? 1 : 0) - (a.action ? 1 : 0));
     res.json({ since, cards, caught_up: !cards.some(c => c.action), needs });
   }));
 

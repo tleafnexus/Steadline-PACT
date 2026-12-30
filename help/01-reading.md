@@ -7,7 +7,8 @@ who: everyone
 ## The home page
 
 - **Search** at the top looks through the titles and text of every document you can read, and jumps straight to the subsection.
-- The cards below show what needs you: reads to confirm, reviews, memos in effect, and what changed lately.
+- The cards below show what needs you first: sign-offs, reads to confirm, reviews and the like. Cards just for reference, such as memos in effect, pinned documents and what changed lately, come after, folded to their heading and count: click a card's heading to open or fold it.
+- **Customize dashboard** lets you hide cards and put them in your own order (drag them, or use Move up and Move down). If you hide a card that has something waiting for you, a line above the cards still says how many. **Reset dashboard** puts everything back.
 - **Documents** lists every document by department. Click a department's heading to fold or unfold it; **Fold all** and **Unfold all** do them all. PACT remembers what you folded.
 - Documents that apply to everyone in the organization, such as personnel rules, may be listed first, under their own heading (your organization names it; for example **Required Reading**) and grouped by category. Each shows the department that issues it, and **To acknowledge** if you're asked to confirm you've read it.
 

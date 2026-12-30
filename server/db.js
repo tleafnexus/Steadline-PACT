@@ -784,6 +784,12 @@ const migrations = [
     if (!(await k.schema.hasColumn('docs', 'org_cat_id'))) await k.schema.alterTable('docs', t => { t.integer('org_cat_id').nullable(); t.integer('org_cat_next').nullable(); t.integer('org_cat_wait').nullable(); t.boolean('org_confirmed').notNullable().defaultTo(false); });
   },
 
+
+  // RM-56: each person's dashboard layout (card order, hidden cards, folded or open)
+  async function dashLayout(k) {
+    if (!(await k.schema.hasColumn('users', 'dash'))) await k.schema.alterTable('users', t => { t.text('dash').nullable(); });
+  },
+
 ];
 
 // The date an imported, already-approved SOP took effect: its newest subsection approval date.

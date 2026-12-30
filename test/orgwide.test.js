@@ -82,6 +82,9 @@ test('everyone can be asked to acknowledge it', async () => {
   const who = (await db('ack_people').where({ req_id: rq.id })).map(x => x.user_id);
   assert.ok(who.includes(P.disp.id) && who.includes(P.cm.id), 'people in other departments too');
   assert.match(JSON.parse(rq.who).everyone ? 'yes' : '', /yes/);
+  // RM-56: on their dashboard it's an action card, marked with the site's heading
+  const card = (await P.disp.C('GET', '/api/dashboard')).body.cards.find(c => c.key === 'acks');
+  assert.ok(card && card.action); assert.match(card.items[0].sub, /^Required Reading · /);
 });
 
 test('taking it out, and the site admin’s OK when that setting is on', async () => {

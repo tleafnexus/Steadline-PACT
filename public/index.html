@@ -140,6 +140,11 @@ body.relmode #pages .relw>*{opacity:.45}body.relmode #pages .relw::after{content
 body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]{cursor:pointer}body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]:hover{box-shadow:inset 3px 0 0 var(--badt)}
 body.relmode #pages .relnew{box-shadow:inset 4px 0 0 var(--att)}body.relmode .cp,body.relmode .sgb{display:none}
 .relt{float:right;font-size:13px;min-height:28px;padding:2px 10px;margin:0 0 6px 8px;position:relative;z-index:2;opacity:1!important}
+/* RM-56 dashboard */
+.cards{align-items:start}.card .cfold{all:unset;cursor:pointer;flex:1;display:flex;gap:6px;align-items:center;min-width:0}.card .cfold:focus-visible{outline:2px solid var(--acct);outline-offset:3px;border-radius:4px}.card .cfold .ccar{font-style:normal;transition:transform .15s;font-size:12px;width:12px;flex:none;color:var(--mut)}.card .cfold .ctl{flex:1;font-weight:600}
+.card.fold .cfold .ccar{transform:rotate(-90deg)}.card.fold ul,.card.fold .cfoot{display:none}.sh-main .card.fold h3{margin:0}.card.fold{padding-bottom:13px}
+.dashbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0 0 10px}.dashhid{margin:0;font-size:14px}
+.cedit{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.cards.editing .card{border-style:dashed;border-color:var(--line);cursor:grab}.card.dragging{opacity:.5}.card.dragover{outline:3px solid var(--acc);outline-offset:2px}
 /* RM-55 organization-wide */
 .orgh{margin-top:18px}.orgl{border-left:4px solid var(--acc)}.orgb{margin:10px 0}.orgc summary{cursor:pointer}.orgc[open] summary{margin-bottom:8px}.orgw{padding:6px 0;border-bottom:1px solid var(--line)}
 /* RM-53 permission tick boxes */
@@ -2946,7 +2951,7 @@ async function viewHome(){
   ${ME.first_run?`<p class="note2 setupn"><b>Finish setting up PACT:</b> your organization’s name and logo, colors, departments, unions, retention rules and registration. <a href="#setup-site">Continue setup</a></p>`:''}
   ${ME.reg_note&&!ME.first_run?`<p class="note2 regn" id="regNote">PACT is free to use. If you haven’t yet, please <a href="#admin/site/status">register this copy</a>: it helps keep PACT going, and nothing changes or unlocks. <button type="button" class="linkbtn" id="regLater">Not now</button></p>`:''}
   ${DB.caught_up?`<p class="caught">You’re all caught up.${DB.cards.length?'':' Nothing is waiting for you.'}</p>`:''}
-  ${DB.cards.length?`<div class="cards">${DB.cards.map(dashCard).join('')}</div>`:''}
+  <div id="dash"></div>
   <div class="dtop"><h2>Documents</h2><span class="sp"></span><button type="button" class="mini" data-folds="1">Fold all</button><button type="button" class="mini" data-folds="0">Unfold all</button><a class="mini" href="#archived">Archived documents</a></div><p class="lede">Published documents that are open to everyone can be read by anyone with a PACT account. Drafts, department-only documents and department-only sections stay inside their department.</p>
   ${ORGD.length?`<h3 class="orgh">${esc(ORGH())}</h3>${OC.map(c=>{const L=ORGD.filter(d=>d.org_cat_id===c.id);if(!L.length)return'';const f=('o'+c.id) in FO?FO['o'+c.id]:false,ak=L.reduce((n,d)=>n+(ACK[d.id]||0),0),w=L.reduce((n,d)=>n+(NEED[d.id]||0),0);
     return`<div class="dl orgl${f?' fold':''}" data-fk="o${c.id}"><div class="dh"><button type="button" class="dfold" aria-expanded="${!f}" aria-controls="dlbo${c.id}"><span class="car" aria-hidden="true">▾</span><span>${esc(c.name)}</span><span class="dcnt">${L.length} document${L.length>1?'s':''}</span>${ak?`<span class="tag warn">${ak} to acknowledge</span>`:''}${w?`<span class="tag warn">${w} waiting for you</span>`:''}</button></div>
@@ -2964,7 +2969,7 @@ async function viewHome(){
   $('#shell').querySelectorAll('.dfold').forEach(b=>b.onclick=()=>{const box=b.closest('.dl');setFold(box,!box.classList.contains('fold'));saveFolds()});
   $('#shell').querySelectorAll('[data-folds]').forEach(b=>b.onclick=()=>{$('#shell').querySelectorAll('.dl[data-fk]').forEach(x=>setFold(x,b.dataset.folds==='1'));saveFolds()});
   $('#shell').querySelectorAll('[data-req]').forEach(b=>b.onclick=()=>requestDialog(ME.depts.find(d=>d.id===+b.dataset.req)));
-  $('#shell').querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const c=b.closest('.card');c.querySelectorAll('li[hidden]').forEach(x=>x.hidden=false);b.remove()});
+  dashRender(DB);
   // search as you type
   let sT=null,sQ='';const q=$('#hq'),out=$('#hres');$('#hqA').onchange=()=>{sQ='';q.oninput()};
   q.oninput=()=>{clearTimeout(sT);sT=setTimeout(async()=>{const v=q.value.trim();sQ=v;if(v.length<2){out.innerHTML='';return}
@@ -2972,9 +2977,44 @@ async function viewHome(){
       out.innerHTML=r.hits.length?`<div class="dl">${r.hits.map(h=>`<a class="drow shit" href="${esc(h.link+(h.link.includes('-at-')?'?q='+encodeURIComponent(v):''))}"><span class="t">${esc(h.doc_title)}${h.where&&h.where!=='Title'?` <span class="mut13">${esc(h.where)}</span>`:''}${h.where==='Title'?'':`<br><span class="mut13">${hiWords(h.text,v)}</span>`}</span><span class="tag">${esc(h.dept)}</span>${h.archived?`<span class="tag">Archived ${esc(fmtDate(h.archived))}</span>`:''}</a>`).join('')}</div>${r.more?'<p class="mut13">More matches than shown: add another word to narrow it down.</p>':''}`:'<p class="mut13">Nothing found in the documents you can read.</p>'}catch(x){out.textContent=x.message}},250)};
   q.onkeydown=e=>{if(e.key==='Escape'){q.value='';out.innerHTML=''}};
 }
-// RM-25: one dashboard card. The first few items show; "Show all" opens the rest.
-function dashCard(c){const SHOWN=4;
-  return`<section class="card${c.action?' act':''}" data-card="${c.key}"><h3><span>${esc(c.title)}</span><span class="cnt" aria-label="${c.count} item${c.count===1?'':'s'}">${c.count}</span></h3>
+// RM-56: the dashboard, laid out by each person. Action cards come first and start open; reference
+// cards follow and start folded to their heading and count. Each person can fold, hide and reorder
+// cards (drag, or Move up / Move down), kept with their account; "Reset dashboard" goes back to the
+// default. A hidden card that asks for action still shows its count, so nothing that needs them is lost.
+let DASHEDIT=false;
+const dashLay=()=>{const d=ME.user.dash||{};return{order:d.order||[],hide:d.hide||[],fold:d.fold||{}}};
+const dashSave=d=>{ME.user.dash=d;api('PUT','/api/me/prefs',{dash:d}).catch(()=>{})};
+function dashRender(DB){const box=$('#dash');if(!box)return;const L=dashLay(),C=DB.cards||[];
+  if(!C.length){box.innerHTML='';return}
+  const def=C.map(c=>c.key),pos=k=>{const i=L.order.indexOf(k);return i<0?1000+def.indexOf(k):i};
+  const vis=C.filter(c=>!L.hide.includes(c.key)).sort((a,b)=>pos(a.key)-pos(b.key)),hid=C.filter(c=>L.hide.includes(c.key)),hidAct=hid.filter(c=>c.action);
+  const waiting=hidAct.reduce((n,c)=>n+c.count,0),folded=c=>c.key in L.fold?L.fold[c.key]:!c.action;
+  box.innerHTML=`<div class="dashbar">${hid.length?`<p class="dashhid${waiting?' warnt':''}" role="status">${waiting?`<b>Hidden: ${waiting} waiting</b> in ${hidAct.map(c=>`${esc(c.title)} (${c.count})`).join(', ')}.`:`${hid.length} card${hid.length>1?'s':''} hidden.`} ${hid.map(c=>`<button type="button" class="lnk" data-unhide="${c.key}">Show “${esc(c.title)}”</button>`).join(' ')}</p>`:'<span></span>'}
+      <span class="row2"><button type="button" class="mini" id="dashEdit" aria-pressed="${DASHEDIT}">${DASHEDIT?'Done':'Customize dashboard'}</button>${DASHEDIT?'<button type="button" class="mini" id="dashReset">Reset dashboard</button>':''}</span></div>
+    ${DASHEDIT?'<p class="mut13">Drag a card to move it, or use Move up and Move down. Hidden cards that ask for action still show how many are waiting.</p>':''}
+    <div class="cards${DASHEDIT?' editing':''}">${vis.map((c,i)=>dashCard(c,{fold:folded(c),edit:DASHEDIT,first:!i,last:i===vis.length-1})).join('')}</div>`;
+  const keys=()=>{const v=vis.map(c=>c.key);return[...v,...def.filter(k=>!v.includes(k))]};
+  const save=d=>{dashSave(d);dashRender(DB)};
+  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const c=b.closest('.card');c.querySelectorAll('li[hidden]').forEach(x=>x.hidden=false);b.remove()});
+  box.querySelectorAll('[data-cfold]').forEach(b=>b.onclick=()=>{const c=C.find(x=>x.key===b.dataset.cfold);save({...L,fold:{...L.fold,[c.key]:!folded(c)}});box.querySelector(`[data-cfold="${c.key}"]`)?.focus()});
+  box.querySelectorAll('[data-cmove]').forEach(b=>b.onclick=()=>{const [k,dir]=b.dataset.cmove.split(':'),o=keys(),i=o.indexOf(k),j=dir==='up'?i-1:i+1;if(j<0||j>=vis.length)return;[o[i],o[j]]=[o[j],o[i]];save({...L,order:o});box.querySelector(`[data-cmove="${k}:${dir}"]:not([disabled])`)?.focus()});
+  box.querySelectorAll('[data-chide]').forEach(b=>b.onclick=()=>save({...L,hide:[...L.hide,b.dataset.chide]}));
+  box.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>save({...L,hide:L.hide.filter(k=>k!==b.dataset.unhide)}));
+  $('#dashEdit').onclick=()=>{DASHEDIT=!DASHEDIT;dashRender(DB);$('#dashEdit').focus()};
+  if($('#dashReset'))$('#dashReset').onclick=()=>{dashSave(null);ME.user.dash=null;dashRender(DB)};
+  // dragging, in Customize mode
+  let drag=null;
+  box.querySelectorAll('.cards.editing .card').forEach(el=>{el.draggable=true;
+    el.ondragstart=e=>{drag=el.dataset.card;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',drag)}catch(x){}el.classList.add('dragging')};
+    el.ondragend=()=>{el.classList.remove('dragging');box.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'))};
+    el.ondragover=e=>{if(!drag||drag===el.dataset.card)return;e.preventDefault();el.classList.add('dragover')};
+    el.ondragleave=()=>el.classList.remove('dragover');
+    el.ondrop=e=>{e.preventDefault();if(!drag||drag===el.dataset.card)return;const o=keys().filter(k=>k!==drag);o.splice(o.indexOf(el.dataset.card),0,drag);drag=null;save({...L,order:o})}});
+}
+// RM-25: one dashboard card. The first few items show; "Show all" opens the rest. RM-56: it can fold to its heading.
+function dashCard(c,o={}){const SHOWN=4;
+  return`<section class="card${c.action?' act':''}${o.fold?' fold':''}" data-card="${c.key}" aria-label="${esc(c.title)}"><h3><button type="button" class="cfold" data-cfold="${c.key}" aria-expanded="${!o.fold}"><i class="ccar" aria-hidden="true">▾</i><b class="ctl">${esc(c.title)}</b></button><span class="cnt" aria-label="${c.count} item${c.count===1?'':'s'}">${c.count}</span></h3>
+    ${o.edit?`<div class="cedit"><button type="button" class="mini" data-cmove="${c.key}:up"${o.first?' disabled':''}>Move up</button><button type="button" class="mini" data-cmove="${c.key}:down"${o.last?' disabled':''}>Move down</button><button type="button" class="mini" data-chide="${c.key}">Hide</button></div>`:''}
     <ul>${c.items.map((x,i)=>`<li${i>=SHOWN?' hidden':''}><a href="${esc(x.link)}"><span class="ct">${esc(x.title)}</span>${x.tag?` <span class="tag${x.warn?' warn':''}">${esc(x.tag)}</span>`:''}${x.sub?`<span class="cs${x.warn&&!x.tag?' warnt':''}">${esc(x.sub)}</span>`:''}</a>${(x.parts||[]).length?`<span class="cs cparts">Overrides ${x.parts.map(p=>`<a href="${esc(p.link)}">${esc(p.label)}</a>`).join(', ')}</span>`:''}</li>`).join('')}</ul>
     <div class="cfoot">${c.items.length>SHOWN?`<button class="lnk" data-all>Show all ${c.count}</button>`:''}${c.more?`<a href="${esc(c.more)}">Open Admin →</a>`:''}</div></section>`}
 const hiWords=(t,q)=>{let h=esc(t);q.split(/\s+/).filter(w=>w.length>1).forEach(w=>{h=h.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return h};

@@ -65,7 +65,7 @@ function nameInput(b) {
   if (!first || !last) fail(400, 'Enter the person’s first and last name.');
   return { first_name: first, last_name: last, name: NM.full(first, last).slice(0, 160), name_check: null };
 }
-const publicUser = u => ({ id: u.id, username: u.username, name: u.name, first_name: u.first_name || '', last_name: u.last_name || '', preferred_name: u.preferred_name || '', shown: NM.shown(u), is_admin: !!u.is_admin, must_change: !!u.must_change, theme: u.theme || null, email: u.email || '', folds: (() => { try { return JSON.parse(u.folds || '{}') || {}; } catch (e) { return {}; } })() });
+const publicUser = u => ({ id: u.id, username: u.username, name: u.name, first_name: u.first_name || '', last_name: u.last_name || '', preferred_name: u.preferred_name || '', shown: NM.shown(u), is_admin: !!u.is_admin, must_change: !!u.must_change, theme: u.theme || null, email: u.email || '', folds: (() => { try { return JSON.parse(u.folds || '{}') || {}; } catch (e) { return {}; } })(), dash: (() => { try { return JSON.parse(u.dash || 'null'); } catch (e) { return null; } })() });
 const docLink = (id, what) => `#doc-${id}${what ? '-' + what : ''}`;
 
 function checkContent(c) {
@@ -403,6 +403,17 @@ app.put('/api/me/prefs', wrap(async (req, res) => {
     const clean = {};
     for (const [k, v] of Object.entries(folds).slice(0, 500)) if (/^[\w-]{1,40}$/.test(k) && typeof v === 'boolean') clean[k] = v;
     up.folds = JSON.stringify(clean);
+  }
+  // RM-56: the person's dashboard: card order, hidden cards, folded or open; null resets it
+  if (req.body.dash !== undefined) {
+    const d = req.body.dash, key = k => typeof k === 'string' && /^[a-z]{1,30}$/.test(k);
+    if (d === null) up.dash = null;
+    else {
+      if (typeof d !== 'object' || Array.isArray(d)) fail(400, 'That isn’t a dashboard layout.');
+      const order = [...new Set((Array.isArray(d.order) ? d.order : []).filter(key))].slice(0, 40), hide = [...new Set((Array.isArray(d.hide) ? d.hide : []).filter(key))].slice(0, 40);
+      const fold = {}; for (const [k, v] of Object.entries(d.fold && typeof d.fold === 'object' ? d.fold : {}).slice(0, 40)) if (key(k) && typeof v === 'boolean') fold[k] = v;
+      up.dash = JSON.stringify({ order, hide, fold });
+    }
   }
   if (Object.keys(up).length) await db('users').where({ id: u.id }).update(up);
   res.json({ ok: true, theme: up.theme !== undefined ? up.theme : u.theme || null });
