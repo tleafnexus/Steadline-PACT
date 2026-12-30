@@ -14,7 +14,8 @@ Every document has one **draft**: the next version, being worked on. Open a docu
 - **Enter** starts the next paragraph or list item. **Shift+Enter** starts a new line inside one. In a list, **Tab** indents and **Shift+Tab** outdents.
 - **Bold, italic, underline:** the B / I / U bar beside the paragraph, or Ctrl+B, Ctrl+I, Ctrl+U.
 - Drag the ⠿ handles to move a paragraph, subsection or section.
-- **Pasting from Word** keeps bold, italics, underline and lists, and drops the rest.
+- **Pasting from Word** keeps bold, italics, underline, lists and tables, and drops the rest.
+- **Tables:** click in a paragraph, then **▦** on the formatting bar. Type in the cells; Tab and Shift+Tab move between them, and Tab in the last cell adds a row. The buttons under the grid add or remove the row or column you're in, and you can say whether the first row is a header (it repeats at the top of each printed page). In the paragraph the table shows as a small preview: click it to change it. Tables from Word come in as tables too.
 - **Link** points to another part of this document (or another document); the link follows it if it moves. **Cite** adds a source from Works cited.
 - **Reason** on a subsection says why it changed. It shows in the summary of changes.
 - **Compare** shows a subsection beside the published version.

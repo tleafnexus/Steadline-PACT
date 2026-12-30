@@ -66,7 +66,7 @@ proofreading in PACT is only a check against the signed PDF.
 | `articles[].text[]` | no | Paragraphs that come before the article's first section, or the whole article when it has no sections. |
 | `articles[].sections[]` | no | The sections, each with `number` (as printed, such as `"3"` or `"12.3"`), `title` and `text[]` (its paragraphs). |
 | a paragraph in any `text[]` | | Either a string, or `{ "number": "3.1", "text": "…", "items": [ { "number": "3.1.1", "text": "…" } ] }` for a numbered paragraph and its numbered items. Numbers are kept as printed. |
-| a paragraph's `table` | no | Rows of cells (`[["cell", "cell"], …]`). PACT ignores it for now: the paragraph's `text` holds the same rows with cells joined by `" \| "`, the way the Word import stores tables. |
+| a paragraph's `table` | no | Rows of cells (`[["cell", "cell"], …]`). PACT brings it in as a table in place of the paragraph's `text` (keep `text` too, with the cells joined by `" \| "`, for older copies of PACT). The first row is a header unless `table_header` is `false`. Cells are plain text with the same formatting marks as paragraphs. |
 | `agreement.title_page` | no | The title page's lines. PACT leaves it out, as the Word import does. |
 | `bargainflow` | no | BargainFlow's own information (its table, export time, articles agreed and still open). PACT ignores it. |
 | `attachments[]` | no | Files that come with the agreement. `role: "signed"` with `mime: "application/pdf"` is kept as the signed copy. `data_base64` holds the file's bytes. |

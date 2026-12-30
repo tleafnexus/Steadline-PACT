@@ -140,6 +140,17 @@ body.relmode #pages .relw>*{opacity:.45}body.relmode #pages .relw::after{content
 body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]{cursor:pointer}body.relmode #pages :is(li,.pp,.pt,.ph)[id^="r-"]:hover{box-shadow:inset 3px 0 0 var(--badt)}
 body.relmode #pages .relnew{box-shadow:inset 4px 0 0 var(--att)}body.relmode .cp,body.relmode .sgb{display:none}
 .relt{float:right;font-size:13px;min-height:28px;padding:2px 10px;margin:0 0 6px 8px;position:relative;z-index:2;opacity:1!important}
+/* RM-57 tables in documents (spans laid out as a table, so they sit inside a paragraph like pictures) */
+.tblw{display:block;overflow-x:auto;margin:.45em 0;max-width:100%;-webkit-overflow-scrolling:touch}
+.tb{display:table;border-collapse:collapse;min-width:50%;font-size:.95em;line-height:1.4}
+.thd{display:table-header-group}.tbd{display:table-row-group}.tbr{display:table-row}
+.tbc,.tbh{display:table-cell;border:1px solid var(--line);padding:5px 9px;vertical-align:top;text-align:left}
+.tbh{font-weight:700;background:var(--conc);color:var(--ink)}
+.tbr.tadd>.tbc,.tbr.tadd>.tbh{background:color-mix(in srgb,var(--att) 12%,transparent)}.tbr.tchg>:first-child{box-shadow:inset 4px 0 0 var(--att)}
+@media print{.tblw{overflow:visible;display:block}.tb{width:100%}.tbr{break-inside:avoid;page-break-inside:avoid}.tbc,.tbh{border-color:#666}.tbh{background:#e9e9e9!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.rt .tok.tblchip{display:block;width:fit-content;max-width:100%;margin:6px 0;padding:6px 8px;cursor:pointer;white-space:normal;text-align:left;background:var(--card);border:1px dashed var(--line);border-radius:6px;color:var(--ink)}
+.tbp{display:table;border-collapse:collapse;font-size:12px}.tbpr{display:table-row}.tbpr>span{display:table-cell;border:1px solid var(--line);padding:2px 6px;min-width:56px}.tbpr.h>span{font-weight:700;background:var(--conc)}.tbpc{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+.tbedw{overflow-x:auto;margin:6px 0}.tbed{border-collapse:collapse}.tbed td,.tbed th{padding:2px;vertical-align:top}.tbed textarea{width:100%;min-width:130px;resize:vertical;font:inherit;padding:5px 7px}.tbed tr.h textarea{font-weight:700;background:var(--conc)}
 /* RM-56 dashboard */
 .cards{align-items:start}.card .cfold{all:unset;cursor:pointer;flex:1;display:flex;gap:6px;align-items:center;min-width:0}.card .cfold:focus-visible{outline:2px solid var(--acct);outline-offset:3px;border-radius:4px}.card .cfold .ccar{font-style:normal;transition:transform .15s;font-size:12px;width:12px;flex:none;color:var(--mut)}.card .cfold .ctl{flex:1;font-weight:600}
 .card.fold .cfold .ccar{transform:rotate(-90deg)}.card.fold ul,.card.fold .cfoot{display:none}.sh-main .card.fold h3{margin:0}.card.fold{padding-bottom:13px}
@@ -366,6 +377,7 @@ mark.chw .pic img{outline:4px solid #d9d9d9}
 #paged .page.phd{padding:6px 0}#paged .page.cover{min-height:9.2in;padding:0}
 #paged .tocl{display:block;text-align:right;font-size:8pt;margin:-2px 0 6px}#paged .tocl a{color:inherit}
 #paged .toc a{display:flex;align-items:baseline;gap:6px}#paged .toc .tt{flex:0 1 auto}#paged .toc .tld{flex:1 1 auto;border-bottom:1.5px dotted #777;transform:translateY(-.25em);min-width:1em}#paged .toc .tpg{flex:0 0 auto;min-width:2.2em;text-align:right}
+#paged table.ptbl{border-collapse:collapse;margin:.4em 0;font-size:.95em;min-width:50%}#paged .ptbl th,#paged .ptbl td{border:1px solid #666;padding:4px 8px;text-align:left;vertical-align:top}#paged .ptbl th{background:#e9e9e9;-webkit-print-color-adjust:exact;print-color-adjust:exact}#paged .ptbl tr{break-inside:avoid}#paged .ptbl tr.tadd td{background:#f1f1f1}#paged .ptbl tr.tchg>:first-child{box-shadow:inset 3px 0 0 #3a3a3a}
 #paged .chg.all,#paged mark.chw{background:#e3e3e3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg-blanknote{position:absolute;top:48%;left:0;right:0;text-align:center;font:9pt var(--pf,Arial,sans-serif);color:#444}
 .rep-sheet{width:8.5in;height:11in;box-sizing:border-box;padding:.75in .8in;margin:0 auto 24px;background:#fff;color:#151515;font:11pt var(--pf,Arial,sans-serif);position:relative;box-shadow:0 1px 3px rgba(0,0,0,.25);break-after:page;page-break-after:always}
@@ -639,7 +651,7 @@ abbr.gl{text-decoration:underline dotted;text-underline-offset:3px;text-decorati
 </div>
 <div class="ov" id="ovRev" role="dialog" aria-modal="true" aria-label="Reviews"><div class="dlg rvdash" id="rvBody"></div></div>
 <div class="ov" id="ovGen" role="dialog" aria-modal="true"><div class="dlg" id="genBody"></div></div>
-<div id="fmtbar" role="toolbar" aria-label="Formatting"><button type="button" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button><span class="sep"></span><button type="button" data-pic-add title="Add a picture (you can also paste or drag one in)" aria-label="Add a picture">🖼</button><input type="file" id="picFile" accept="image/png,image/jpeg,image/webp" hidden></div>
+<div id="fmtbar" role="toolbar" aria-label="Formatting"><button type="button" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button><span class="sep"></span><button type="button" data-pic-add title="Add a picture (you can also paste or drag one in)" aria-label="Add a picture">🖼</button><button type="button" data-tbl-add title="Add a table" aria-label="Add a table">▦</button><input type="file" id="picFile" accept="image/png,image/jpeg,image/webp" hidden></div>
 <div id="cite" role="menu"></div>
 <script>
 /*THEME-CORE-START*/
@@ -709,9 +721,33 @@ const picTok=(id,size,alt,cap)=>`[img:${id}:${size||'m'}:${enc(alt)}:${enc(cap)}
 const picSrc=id=>SRV?`/api/files/${id}`:((S.pics||{})[id]||'');
 const PSZ={s:'Small',m:'Medium',l:'Full width'};
 const picHTML=(id,sz,alt,cap)=>`<span class="pic ${sz}"><img src="${esc(picSrc(id))}" alt="${esc(dec(alt))}" loading="lazy">${cap?`<span class="cap">${esc(dec(cap))}</span>`:''}</span>`;
-const fmt=s=>{const P=[];let h=esc(s).replace(PIC_RE,(x,id,sz,alt,cap)=>{P.push([id,sz,alt,cap]);return`\u0003${P.length-1}\u0003`});
+/* RM-57 Tables live in the text like pictures: [tbl:H:rows], H is 1 when the first row is a header,
+   rows are split by ";" and cells by ",", each cell URL-encoded (so a table is one "word" to the text
+   tools). Drafts, versions, sign-off and publishing treat a table like any other change. Compare adds
+   the old rows as a third field ([tbl:H:rows:oldrows]), so rows can be marked. */
+const TBL_RE=/\[tbl:([01]):([^\]\s:]*)(?::([^\]\s]*))?\]/g,TBL_ONE=/^\[tbl:[01]:[^\]\s:]*\]$/;
+const tblRows=b=>String(b||'').split(';').map(r=>r.split(',').map(dec));
+const tblTok=(h,rows)=>`[tbl:${h?1:0}:${rows.map(r=>r.map(c=>enc(String(c??'').replace(/\r/g,''))).join(',')).join(';')}]`;
+const tblTSV=(h,b)=>tblRows(b).map(r=>r.map(c=>c.replace(/\*\*|__|\*/g,'').replace(/\s*\n\s*/g,' ')).join('\t')).join('\n');
+// Compare: rows that match stay plain; a row between matches that lines up with an old one is "changed"
+// (its cells redlined word by word); any other new row is "added" (marked whole).
+function tblDiff(O,R){const key=r=>r.join('\u0000'),n=O.length,m=R.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=key(O[i])===key(R[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const match=new Array(m).fill(-1);for(let i=0,j=0;i<n&&j<m;){if(key(O[i])===key(R[j])){match[j]=i;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  const out=[];let oi=0;
+  for(let j=0;j<m;){if(match[j]>=0){out.push({cls:'',cells:R[j]});oi=match[j]+1;j++;continue}
+    let j2=j;while(j2<m&&match[j2]<0)j2++;const oEnd=j2<m?match[j2]:n,olds=O.slice(oi,oEnd);
+    for(let t=j;t<j2;t++){const o=olds[t-j];
+      out.push(o?{cls:'chg',cells:R[t].map((c,ci)=>(o[ci]||'')===c?c:wdiff(o[ci]||'',c).raw)}:{cls:'add',cells:R[t].map(c=>c?'\u0001'+c+'\u0002':c)})}
+    oi=oEnd;j=j2}
+  return out}
+function tblHTML(h,b,old){const R=tblRows(b),rows=old!=null?tblDiff(old?tblRows(old):[],R):R.map(c=>({cls:'',cells:c})),n=Math.max(1,...R.map(r=>r.length));
+  const row=(r,th)=>`<span class="tbr${r.cls?' t'+r.cls:''}" role="row">${Array.from({length:n},(_,i)=>`<span class="${th?'tbh':'tbc'}" role="${th?'columnheader':'cell'}">${fmt(r.cells[i]||'')}</span>`).join('')}</span>`;
+  const H=h==='1'&&rows.length?rows[0]:null,body=H?rows.slice(1):rows;
+  return`<span class="tblw"><span class="tb" role="table">${H?`<span class="thd" role="rowgroup">${row(H,1)}</span>`:''}<span class="tbd" role="rowgroup">${body.map(r=>row(r,0)).join('')}</span></span></span>`}
+const fmt=s=>{const P=[],T=[];let h=esc(s).replace(TBL_RE,(x,hh,b,o)=>{T.push([hh,b,o]);return`\u0006${T.length-1}\u0006`}).replace(PIC_RE,(x,id,sz,alt,cap)=>{P.push([id,sz,alt,cap]);return`\u0003${P.length-1}\u0003`});
   h=xrefs(cites(h)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/\n/g,'<br>');
-  return h.replace(/\u0003(\d+)\u0003/g,(x,i)=>picHTML(...P[i]))};
+  return h.replace(/\u0003(\d+)\u0003/g,(x,i)=>picHTML(...P[i])).replace(/\u0006(\d+)\u0006/g,(x,i)=>tblHTML(...T[i]))};
 const roman=n=>{let r='';[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].forEach(([v,s])=>{while(n>=v){r+=s;n-=v}});return r};
 const alpha=n=>{let s='';while(n>0){n--;s=String.fromCharCode(97+n%26)+s;n=Math.floor(n/26)}return s};
 const marker=(d,i)=>{const k=d%3;return (k===0?alpha(i+1).toUpperCase():k===1?String(i+1):alpha(i+1))+'.'};
@@ -876,7 +912,7 @@ const tools=(id,extra='')=>`<div class="tools">${extra}<button data-act="up" dat
    with links and citations as small chips. It's still stored as the same plain text with
    **bold**, *italic*, __underline__, [#=id] links and [@KEY] citations, so the preview, change
    marks, history, Compare and reviews work on it unchanged. */
-function rtHTML(v){if(typeof XM!=='object'||!XM)refMap();const P=[];let h=esc(v||'').replace(PIC_RE,(x,id,sz,alt,cap)=>{P.push(`<span class="tok pic ${sz}" contenteditable="false" data-tok="${x}" data-pic="${id}" role="button" tabindex="-1" title="Picture${alt?': '+esc(dec(alt)):''} (${PSZ[sz]}). Click to change it."><img src="${esc(picSrc(id))}" alt="${esc(dec(alt))}"></span>`);return`\u0003${P.length-1}\u0003`})
+function rtHTML(v){if(typeof XM!=='object'||!XM)refMap();const P=[];let h=esc(v||'').replace(TBL_RE,(x,hh,b)=>{P.push(`<span class="tok tblchip" contenteditable="false" data-tok="${x}" role="button" tabindex="-1" title="Table. Click to edit it.">${tblPrev(hh,b)}</span>`);return`\u0003${P.length-1}\u0003`}).replace(PIC_RE,(x,id,sz,alt,cap)=>{P.push(`<span class="tok pic ${sz}" contenteditable="false" data-tok="${x}" data-pic="${id}" role="button" tabindex="-1" title="Picture${alt?': '+esc(dec(alt)):''} (${PSZ[sz]}). Click to change it."><img src="${esc(picSrc(id))}" alt="${esc(dec(alt))}"></span>`);return`\u0003${P.length-1}\u0003`})
     .replace(XD_RE,(x,d,n)=>{const v=XD[xdk(d,n)],l=v&&v.label?xdName(v):v&&v.gone?'removed part':'another document';return`<span class="tok lnk${v&&(v.gone||v.none)?' bad':''}" contenteditable="false" data-tok="${x}" title="Link to ${esc(l)}">↗ ${esc(l)}</span>`})
     .replace(/\[#=(\w+)\]/g,(x,id)=>`<span class="tok lnk${XM[id]?'':' bad'}" contenteditable="false" data-tok="${x}" title="Link to ${esc(XM[id]||'a part that no longer exists')}">↗ ${esc(XM[id]||'missing')}</span>`)
     .replace(/\[@([\w.\-]+)\]/g,(x,k)=>`<span class="tok cit${S.refs.some(r=>r.key===k)?'':' bad'}" contenteditable="false" data-tok="${x}" title="Citation: ${esc((S.refs.find(r=>r.key===k)||{}).title||'not in Works cited')}">${esc(k)}</span>`)
@@ -891,6 +927,8 @@ function rtText(root){const el=root.cloneNode(true);
     if(c.dataset&&c.dataset.tok){out+=c.dataset.tok;continue}
     if(g==='BR'){out+='\n';continue}
     if(/^(DIV|P|LI|H\d|TR)$/.test(g)){if(out&&!out.endsWith('\n'))out+='\n';walk(c);if(g!=='DIV'&&g!=='P')out+='\n';continue}
+    if(g==='TABLE'){const rows=[...c.querySelectorAll('tr')].map(tr=>[...tr.children].filter(x=>/^(TD|TH)$/.test(x.tagName)).map(x=>x.textContent.replace(/\s+/g,' ').trim())).filter(r=>r.length&&r.some(Boolean));
+      if(rows.length){if(out&&!out.endsWith('\n'))out+='\n';out+=tblTok(!!c.querySelector('th,thead'),rows)+'\n'}continue}
     if(/^(TD|TH)$/.test(g)){if(out&&!/[\n|] ?$/.test(out))out+=' | ';walk(c);continue}
     if(/^(SCRIPT|STYLE|META|TITLE|XML|HEAD)$/.test(g)||c.getAttribute&&c.getAttribute('contenteditable')==='false'&&!c.dataset.tok)continue;
     const st=c.getAttribute&&c.getAttribute('style')||'';
@@ -982,18 +1020,22 @@ document.addEventListener('click',async e=>{if(e.target.id==='regLater'){try{awa
 let LEGACY_LOGO=''; // RM-49.1: the logo older documents fall back to, on a site that had it
 let CMP=null; // {idx:Map(id->{text,label}), base, title, notesFor(subId)->[text]}
 // Whole words (anything between spaces), so "24-hour" or "(see 6.2)" is marked as one word.
-const tok=t=>t.match(/\s+|\S+/g)||[];
+// (a table is always a word of its own, even right against other text: RM-57)
+const tok=t=>t.match(/\[tbl:[01]:[^\]\s]*\]|\s+|(?:(?!\[tbl:[01]:)\S)+/g)||[];
 function wdiff(a,b){
   const A=tok(a),B=tok(b),n=A.length,m=B.length,word=t=>/\S/.test(t);
   const nwB=B.filter(word).length,nwA=A.filter(word).length;
   if(n*m>600000)return{raw:'\u0001'+b+'\u0002',ins:nwB,ratio:1};
   const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
-  const keep=new Array(m).fill(false);let i=0,j=0;
-  while(i<n&&j<m){if(A[i]===B[j]){keep[j]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  const keep=new Array(m).fill(false),keepA=new Array(n).fill(false);let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){keep[j]=true;keepA[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  // RM-57: a table that changed is paired with the old table it replaced, so its rows can be marked
+  const oldT=A.filter((t,k)=>!keepA[k]&&TBL_ONE.test(t));
   const kept=B.filter((t,k)=>word(t)&&keep[k]).length,ins=nwB-kept,del=nwA-kept;
   let raw='',open=false;
   for(let k=0;k<m;k++){const t=B[k],isIns=!keep[k]&&word(t);
+    if(isIns&&TBL_ONE.test(t)){if(open){raw+='\u0002';open=false}const o=oldT.shift();raw+=t.slice(0,-1)+':'+(o?o.slice(o.indexOf(':',5)+1,-1):'')+']';continue}
     if(isIns&&!open){raw+='\u0001';open=true}
     else if(!isIns&&open&&(word(t)||!(k+1<m&&!keep[k+1]&&word(B[k+1])))){raw+='\u0002';open=false}
     raw+=t}
@@ -1152,6 +1194,13 @@ const pagedCSS=()=>PAGED_CSS+(duplex()?'\nsection.page[data-start]{break-before:
 function loadPaged(){if(window.Paged)return Promise.resolve(true);if(!SRV||!location.protocol.startsWith('http'))return Promise.resolve(false);
   return new Promise(r=>{const x=document.createElement('script');x.src='/vendor/paged.js';x.onload=()=>r(!!window.Paged);x.onerror=()=>r(false);document.head.appendChild(x)})}
 const lowRoman=n=>roman(n).toLowerCase();
+// RM-57: a table that continues onto the next printed page gets its header row again there.
+let PTH=false;function pagedTableHeads(){if(PTH||!window.Paged)return;PTH=true;
+  // renderNode runs as each row is placed, with the table already rebuilt on the new page and before
+  // the page is measured, so the repeated header counts toward the page's height.
+  class PactTableHeads extends Paged.Handler{renderNode(clone){const t=clone&&clone.nodeType===1&&clone.closest?clone.closest('table.ptbl'):null;
+    if(t&&t.dataset.thead&&!t.querySelector(':scope>thead')&&clone.tagName!=='THEAD'&&!clone.closest('thead')){const h=document.createElement('thead');h.innerHTML=t.dataset.thead;t.insertBefore(h,t.firstChild)}}}
+  Paged.registerHandlers(PactTableHeads)}
 // Only one layout at a time: a long document takes several seconds, and anything that redraws the
 // preview meanwhile (the compare marks arriving, switching sections, Print) asks for another. A
 // second one starting mid-layout would wipe the pages the first is measuring, so requests wait,
@@ -1179,6 +1228,14 @@ async function buildPagedNow(){
   // Paged.js treats an element with an inline style and no display as hidden when it works out page
   // breaks, so the page after the cover lost its break and shared the cover's page. Say it's a block.
   src.querySelectorAll(':scope>section.page[style]').forEach(p=>{if(!p.style.display)p.style.display='block'});
+  // RM-57: Paged.js splits real tables between rows, not the span tables in a paragraph, so for the
+  // printed pages each table becomes a real one. Its header row is kept on it (data-thead) and put
+  // back at the top of each page it continues on (pagedTableHeads).
+  src.querySelectorAll('.tblw').forEach(w=>{const t=document.createElement('table');t.className='ptbl';
+    const row=(r,tag)=>{const tr=document.createElement('tr');const c=[...r.classList].filter(x=>x!=='tbr');if(c.length)tr.className=c.join(' ');r.querySelectorAll(':scope>span').forEach(x=>{const d=document.createElement(tag);d.innerHTML=x.innerHTML;tr.appendChild(d)});return tr};
+    const hd=w.querySelector('.thd');if(hd){const th=document.createElement('thead');hd.querySelectorAll('.tbr').forEach(r=>th.appendChild(row(r,'th')));t.appendChild(th);t.dataset.thead=th.innerHTML}
+    const tb=document.createElement('tbody');w.querySelectorAll('.tbd>.tbr').forEach(r=>tb.appendChild(row(r,'td')));t.appendChild(tb);w.replaceWith(t)});
+  pagedTableHeads();
   const frag=document.createDocumentFragment();[...src.childNodes].forEach(n=>frag.appendChild(n));
   if(PG&&PG.prev)try{PG.prev.polisher.destroy()}catch(e){}
   const prev=new Paged.Previewer(),t0=performance.now();
@@ -1263,7 +1320,7 @@ function renderPreview(){refMap();setTimeout(toTopPaint,0);fAgain();
 }
 function plain(id){
   const L=locate(id),s=L.owner,si=S.secs.indexOf(s),ui=L.i,u=L.n;let pn=0;
-  citeInfo();refMap();const strip=t=>toLabel(t).replace(PIC_RE,(x,id,sz,alt,cap)=>`[Picture${alt?': '+dec(alt):''}${cap?' – '+dec(cap):''}]`).replace(/\[#([^\]]+)\]/g,'$1').replace(/\[@([\w.\-]+)\]/g,(x,k)=>`${k} [${CI.order.indexOf(k)+1}]`).replace(/\*\*|__|\*/g,'');
+  citeInfo();refMap();const strip=t=>toLabel(t.replace(TBL_RE,(x,hh,b)=>`\n${tblTSV(hh,b)}\n`)).replace(PIC_RE,(x,id,sz,alt,cap)=>`[Picture${alt?': '+dec(alt):''}${cap?' – '+dec(cap):''}]`).replace(/\[#([^\]]+)\]/g,'$1').replace(/\[@([\w.\-]+)\]/g,(x,k)=>`${k} [${CI.order.indexOf(k)+1}]`).replace(/\*\*|__|\*/g,'');
   const li=(items,d,pad)=>items.map((it,i)=>`${pad}${marker(d,i)} ${strip(it.text)}\n`+li(it.items,d+1,pad+'    ')).join('');
   if(isPre(si))return `${u.title}\n\n`+u.blocks.map(b=>`${strip(b.text)}\n`+li(b.items,0,'      ')).join('\n');
   return `${subNum(si,ui)}  ${u.title}\n\n`+u.blocks.map(b=>b.type==='p'?`${subNum(si,ui)}.${++pn}  ${strip(b.text)}\n`+li(b.items,0,'      '):`${strip(b.text)}\n`+li(b.items,0,'      ')).join('\n');
@@ -1527,6 +1584,42 @@ function picDialog(nodeId,picId,isNew){const L=locate(nodeId);if(!L)return;const
   $('#picDel').onclick=()=>{if(!confirm('Remove this picture from the paragraph?'))return;put('');closeGen()};
   $('#picRep').onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/png,image/jpeg,image/webp';inp.onchange=async()=>{const x=inp.files[0];if(!x)return;
     try{const nid=await storePic(x);put(picTok(nid,f.sz.value,f.alt.value.trim(),f.cap.value.trim()));picDialog(nodeId,nid)}catch(er){alert2(er)}};inp.click()}}
+/* RM-57 tables in the editor: a chip in the paragraph that opens a grid. Tab and Shift+Tab move
+   between cells; Tab in the last cell adds a row. */
+function tblPrev(h,b){const R=tblRows(b),n=Math.max(1,...R.map(r=>r.length)),cut=t=>{t=t.replace(/\*\*|__|\*/g,'');return t.length>18?t.slice(0,17)+'…':t};
+  return`<span class="tbp">${R.slice(0,4).map((r,i)=>`<span class="tbpr${i===0&&h==='1'?' h':''}">${Array.from({length:Math.min(n,4)},(_,k)=>`<span>${esc(cut(r[k]||''))||'&nbsp;'}</span>`).join('')}</span>`).join('')}</span><span class="tbpc">Table · ${R.length} row${R.length===1?'':'s'} × ${n} column${n===1?'':'s'}${R.length>4||n>4?' (part shown)':''} · click to edit</span>`}
+function addTable(t,range){const L=locate(t.dataset.id);if(!L)return;snap();const tok=tblTok(true,[['',''],['','']]),tmp=document.createElement('span');tmp.innerHTML=rtHTML(tok);const node=tmp.firstChild;
+  let r=range&&t.contains(range.startContainer)?range:null;if(!r){r=document.createRange();r.selectNodeContents(t);r.collapse(false)}
+  r.deleteContents();r.insertNode(node);L.n.text=rtText(t);save();tblDialog(t.dataset.id,tok,true)}
+$('#fmtbar').addEventListener('click',e=>{if(!e.target.closest('[data-tbl-add]'))return;const t=rtOf(document.activeElement);if(!t){barNote&&barNote('Click in a paragraph first, then add the table.');return}addTable(t,RANGE&&t.contains(RANGE.startContainer)?RANGE.cloneRange():null)});
+document.addEventListener('click',e=>{const c=e.target.closest('#main .tok.tblchip');if(!c||RO())return;const t=c.closest('.rt');tblDialog(t.dataset.id,c.dataset.tok)});
+function tblDialog(nodeId,tok,isNew){const L=locate(nodeId);if(!L||!L.n.text.includes(tok))return;const m=/^\[tbl:([01]):([^\]\s:]*)/.exec(tok);
+  let H=m[1]==='1',R=tblRows(m[2]);const w=Math.max(1,...R.map(r=>r.length));R=R.map(r=>[...r,...Array(w-r.length).fill('')]);let cur=[0,0];
+  gen(`<h2>${isNew?'Table added':'Table'}</h2><p class="sub2">Type in the cells. Tab and Shift+Tab move between them; Tab in the last cell adds a row. The buttons below work on the cell you’re in. **Bold**, *italic* and __underline__ work as in paragraphs.</p>
+    <form class="form" id="fTbl"><label class="chk"><input type="checkbox" name="hdr"${H?' checked':''}> <span>First row is a header (it repeats at the top of each printed page)</span></label>
+    <div class="tbedw"><table class="tbed" id="tbEd"></table></div>
+    <div class="row2"><button type="button" id="tbAR">+ Row below</button><button type="button" id="tbAC">+ Column to the right</button><button type="button" id="tbRR">Remove this row</button><button type="button" id="tbRC">Remove this column</button><span class="mut13" id="tbAt" aria-live="polite"></span></div>
+    <div class="dfoot"><button type="button" class="bad" id="tbDel">Remove table</button><span class="sp"></span><button type="button" data-close>Cancel</button><button class="pri">Done</button></div></form>`);
+  const f=$('#fTbl'),ed=$('#tbEd'),cell=(r,c)=>ed.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+  const sync=()=>{ed.querySelectorAll('textarea').forEach(x=>{R[+x.dataset.r][+x.dataset.c]=x.value})};
+  const go=(r,c,later)=>{const f2=()=>{const x=cell(r,c);if(x){x.focus();x.select()}};if(later)setTimeout(f2,20);else f2()};
+  const draw=at=>{H=f.hdr.checked;const n=R[0].length;
+    ed.innerHTML=`<tbody>${R.map((r,ri)=>`<tr${ri===0&&H?' class="h"':''}>${r.map((v,c)=>`<td><textarea rows="1" data-r="${ri}" data-c="${c}" aria-label="Row ${ri+1}, column ${c+1}${ri===0&&H?' (header)':''}">${esc(v)}</textarea></td>`).join('')}</tr>`).join('')}</tbody>`;
+    ed.querySelectorAll('textarea').forEach(x=>{const fit=()=>{x.style.height='auto';x.style.height=x.scrollHeight+'px'};fit();x.oninput=fit;
+      x.onfocus=()=>{cur=[+x.dataset.r,+x.dataset.c];$('#tbAt').textContent=`Row ${cur[0]+1}, column ${cur[1]+1}`};
+      x.onkeydown=e=>{if(e.key!=='Tab')return;e.preventDefault();const r=+x.dataset.r,c=+x.dataset.c,n=R[0].length;
+        if(e.shiftKey){if(c>0)go(r,c-1);else if(r>0)go(r-1,n-1);return}
+        if(c<n-1)go(r,c+1);else if(r<R.length-1)go(r+1,0);else{sync();R.push(Array(n).fill(''));draw([R.length-1,0])}}});
+    $('#tbRR').disabled=R.length<2;$('#tbRC').disabled=n<2;
+    if(at)go(...at)};
+  draw();go(0,0,true);f.hdr.onchange=()=>{sync();draw()};
+  $('#tbAR').onclick=()=>{sync();R.splice(cur[0]+1,0,Array(R[0].length).fill(''));draw([cur[0]+1,0])};
+  $('#tbAC').onclick=()=>{sync();R.forEach(r=>r.splice(cur[1]+1,0,''));draw([cur[0],cur[1]+1])};
+  $('#tbRR').onclick=()=>{if(R.length<2)return;sync();R.splice(cur[0],1);draw([Math.min(cur[0],R.length-1),cur[1]])};
+  $('#tbRC').onclick=()=>{if(R[0].length<2)return;sync();R.forEach(r=>r.splice(cur[1],1));draw([cur[0],Math.min(cur[1],R[0].length-1)])};
+  const put=nt=>{snap();L.n.text=L.n.text.replace(tok,nt);save();renderMain();if(!SRV)renderOutline()};
+  f.onsubmit=e=>{e.preventDefault();sync();put(tblTok(f.hdr.checked,R));closeGen()};
+  $('#tbDel').onclick=()=>{if(!confirm('Remove this table from the paragraph?'))return;put('');closeGen()}}
 // Put a link or citation at the caret (where it was when the box was last used), or at the end.
 function insertTok(tok){const t=citeFor.ta,L=locate(t.dataset.id);if(!L)return;snap();
   tok=toStore(tok);const chip=document.createElement('span');chip.innerHTML=rtHTML(tok);const node=chip.firstChild;
@@ -2073,15 +2166,25 @@ async function importAgreementDocx(buf){
     const depth=num!=null&&ilvl!=null&&base!=null?ilvl-base:0;
     if(depth<=0||!last){last=done({id:uid(),type:'p',text:t,items:[],...(num?{num}:{})});sub.blocks.push(last);stack=[last];return}
     const it=done({id:uid(),text:t,items:[],...(num?{num}:{})});const parent=stack[Math.min(depth,stack.length)-1]||last;parent.items.push(it);stack=stack.slice(0,depth);stack[depth]=it};
-  // a table becomes a paragraph per row (cells joined with |); a heading line inside a cell is kept apart
+  // RM-57: a table's rows, in order, as {head} for a heading line set inside a cell (kept apart, as some
+  // signed copies do) or {cells} for an ordinary row
   const walkTable=tb=>wk(tb,'tr').flatMap(tr=>{const heads=[],cells=wk(tr,'tc').map(tc=>wk(tc,'p').map(text).filter(Boolean).filter(t=>{const b=t.replace(/\*+|_{2,}/g,'').trim();
-      if(b.length<120&&b===b.toUpperCase()&&(ART.test(b)||APX.test(b))){heads.push(t);return false}return true}).join(' ')).filter(Boolean);return[...heads,...(cells.length?[cells.join(' | ')]:[])]});
+      if(b.length<120&&b===b.toUpperCase()&&(ART.test(b)||APX.test(b))){heads.push(t);return false}return true}).join('\n'));
+    return[...heads.map(h=>({head:h})),...(cells.some(Boolean)?[{cells}]:[])]});
+  const tblHdr=tb=>{const tr=wk(tb,'tr')[0],look=tb.getElementsByTagNameNS(W,'tblLook')[0];return!!(tr&&tr.getElementsByTagNameNS(W,'tblHeader').length)||!!(look&&look.getAttributeNS(W,'firstRow')==='1')};
   const body=D.getElementsByTagNameNS(W,'body')[0];
   for(const el of body.children){
-    if(el.localName==='tbl'){for(const r of walkTable(el)){const bare=r.replace(/\*+|_{2,}/g,'').trim(),m=bare.length<120&&bare===bare.toUpperCase()&&(ART.exec(bare)||APX.exec(bare));
+    if(el.localName==='tbl'){let run=[],first=true;
+      // ordinary rows in a row become one real table when they have two or more columns; a one-column
+      // "table" (used for layout) stays as paragraphs
+      const flush=()=>{if(!run.length)return;if(!sec){skipped.front++;run=[];return}
+        if(Math.max(...run.map(r=>r.length))>1)para(tblTok(first&&tblHdr(el),run),null,null);else run.forEach(r=>para(r[0],null,null));run=[];first=false};
+      for(const x of walkTable(el)){if(x.cells){run.push(x.cells);continue}flush();
+        const r=x.head,bare=r.replace(/\*+|_{2,}/g,'').trim(),m=bare.length<120&&bare===bare.toUpperCase()&&(ART.exec(bare)||APX.exec(bare));
         // an appendix heading set inside a table (as in some signed copies) still starts the appendix
         if(m){const a=APX.test(bare);sec={id:uid(),num:m[1],kind:a?'appendix':'article',title:m[2].trim(),restricted:false,subs:[]};secs.push(sec);sub=null;base=null;continue}
-        if(!sec){skipped.front++;continue}para(r,null,null)}continue}
+        if(!sec){skipped.front++;continue}para(r,null,null)}
+      flush();continue}
     if(el.localName!=='p')continue;
     const pp=w1(el,'pPr'),sid=pp&&wv(pp,'pStyle'),t=text(el);
     if(sid&&isToc(sid)){skipped.toc++;continue}
@@ -2183,7 +2286,9 @@ async function agrDialog(tab){const A=AGR(),id=SRV.doc.id;let C=[],R=[];LOADING=
 // RM-39.12: the agreement exchange file (docs/agreement-exchange-format.md), as PACT content.
 function agrFromJSON(j,unions){if(!j||j.format!=='pact-agreement')throw new Error('That isn’t an agreement exchange file (format "pact-agreement").');
   if((j.format_version|0)>1)throw new Error(`That file is format version ${j.format_version}; this PACT reads version 1. Update PACT first.`);
-  const a=j.agreement||{},I=x=>typeof x==='object'&&x?{id:uid(),text:String(x.text||''),items:(x.items||[]).map(I),...(x.number!=null?{num:String(x.number)}:{})}:{id:uid(),text:String(x||''),items:[]},P=x=>({...I(x),type:'p'});
+  // RM-57: a paragraph's "table" (rows of cells) becomes a real table; table_header: false says its first row isn't a header
+  const tbl=x=>Array.isArray(x.table)&&x.table.length&&x.table.every(Array.isArray)?tblTok(x.table_header!==false,x.table.map(r=>r.map(c=>String(c??'')))):null;
+  const a=j.agreement||{},I=x=>typeof x==='object'&&x?{id:uid(),text:tbl(x)||String(x.text||''),items:(x.items||[]).map(I),...(x.number!=null?{num:String(x.number)}:{})}:{id:uid(),text:String(x||''),items:[]},P=x=>({...I(x),type:'p'});
   // RM-42.1: kind says whether it's an article, an appendix or another part (as the Word import sets it)
   const secs=(a.articles||[]).map(x=>({id:uid(),num:String(x.number??''),kind:x.kind==='appendix'?'appendix':x.kind==='other'||!x.number?'part':'article',title:String(x.title||''),restricted:false,subs:[...((x.text||[]).length?[{id:uid(),num:'',title:'',by:'',date:'',restricted:false,blocks:x.text.map(P)}]:[]),
     ...(x.sections||[]).map(y=>({id:uid(),num:String(y.number??''),title:String(y.title||''),by:'',date:'',restricted:false,blocks:(y.text||[]).map(P)}))]}));
@@ -3097,7 +3202,11 @@ async function importDocx(buf,fileName,opts={}){
     if(k==='p'){const ppr=w1(c,'pPr'),sid=ppr&&wv(ppr,'pStyle'),np=ppr&&w1(ppr,'numPr')||sty(sid,s=>s.num),r=runText(c);
       let num=null;if(np){const id=wv(np,'numId'),il=+(wv(np,'ilvl')||0);if(id&&id!=='0'){const L=nums[id]||{};num={id,ilvl:il,...(L[il]||{fmt:'decimal',text:''})}}}
       items.push({k:'p',...r,head:sid?headLevel(sid):null,num,ind:twips(ppr&&w1(ppr,'ind'))||twips(sty(sid,s=>s.ind))||(num&&num.ind)||0})}
-    else if(k==='tbl'){skip.tables++;const rows=[...c.getElementsByTagNameNS(W,'tr')].map(tr=>wk(tr,'tc').map(tc=>[...tc.getElementsByTagNameNS(W,'p')].map(p=>runText(p).text).filter(Boolean).join(' / ')).join(' | ')).filter(x=>x.replace(/[|\s]/g,''));items.push({k:'tbl',rows})}
+    else if(k==='tbl'){skip.tables++;const trs=[...c.getElementsByTagNameNS(W,'tr')].filter(tr=>tr.parentNode===c);
+      // RM-57: a real table; the first row is a header when Word marks it as one (repeating header, or "header row" in the table style)
+      const rows=trs.map(tr=>wk(tr,'tc').map(tc=>[...tc.getElementsByTagNameNS(W,'p')].map(p=>runText(p).text).filter(Boolean).join('\n'))).filter(r=>r.some(x=>x.trim()));
+      const look=c.getElementsByTagNameNS(W,'tblLook')[0],hdr=!!(trs[0]&&trs[0].getElementsByTagNameNS(W,'tblHeader').length)||!!(look&&(look.getAttributeNS(W,'firstRow')==='1'||/^[0-9a-f]{4}$/i.test(look.getAttributeNS(W,'val')||'')&&(parseInt(look.getAttributeNS(W,'val'),16)&0x20)));
+      items.push({k:'tbl',rows,hdr})}
     else if(k==='sdt'||k==='sdtContent'||k==='customXml')walkBody(c)}};
   walkBody(body);
   for(const n of z.names){if(/^word\/(header|footer)\d*\.xml$/.test(n)){const t=xmlDoc(await z.read(n)).documentElement.textContent.trim();if(t)skip.headers++}}
@@ -3142,7 +3251,7 @@ async function importDocx(buf,fileName,opts={}){
   if(oneLevel==='subs'){sec={id:uid(),title:cleanTitle(titleItem.text),restricted:false,subs:[]};secs.push(sec);counts.secs++;seenSec=true}
   const fromRoman=r=>{const v={I:1,V:5,X:10,L:50,C:100};let n=0;r=r.toUpperCase();for(let i=0;i<r.length;i++){const a=v[r[i]],b=v[r[i+1]]||0;n+=a<b?-a:a}return n||1};
   for(const x of items){
-    if(x.k==='tbl'){if(!sub){skip.cover++;continue}const b={id:uid(),type:'t',text:x.rows.join('\n'),items:[]};sub.blocks.push(b);continue}
+    if(x.k==='tbl'){if(!sub){skip.cover++;continue}if(!x.rows.length)continue;const b={id:uid(),type:'t',text:tblTok(x.hdr,x.rows),items:[]};sub.blocks.push(b);continue}
     if(!x.plain){skip.empty++;continue}
     if(/_{4,}/.test(x.plain)&&x.plain.length<160&&/approv|sign|director|date/i.test(x.plain)){skip.signatures++;continue}
     if(x.head===0){if(x!==titleItem)skip.cover++;continue} // the Title is the document name (and with one heading level, the section)
@@ -3199,14 +3308,14 @@ function docxSummary(r){const c=r.counts,s=r.skip,n=(k,one,many)=>`${k} ${k===1?
   const left=[s.cover&&n(s.cover,'line of cover page or title text before the first section','lines of cover page or title text before the first section'),s.images&&n(s.images,'picture outside the sections or in a format PACT can’t show','pictures outside the sections or in formats PACT can’t show'),s.textboxes&&n(s.textboxes,'text box','text boxes'),
     s.headers&&'page headers and footers (PACT makes its own)',s.footnotes&&n(s.footnotes,'footnote','footnotes'),s.signatures&&n(s.signatures,'signature line','signature lines'),s.comments&&'Word comments'].filter(Boolean);
   const check=[c.typed&&`Typed numbers were removed from ${n(c.typed,'paragraph or list item','paragraphs and list items')}; PACT numbers them itself. Check the list levels.`,
-    s.tables&&`${n(s.tables,'table was','tables were')} brought in as plain text, one row per line with “|” between cells.`,
+    s.tables&&`${n(s.tables,'table was','tables were')} brought in as ${s.tables===1?'a table':'tables'}. Check each one: merged cells are split, and column widths aren’t kept yet.`,
     c.caps&&`${n(c.caps,'title in ALL CAPS was','titles in ALL CAPS were')} changed to Title Case.`,
     (c.bulParas||c.bulItems)&&`Bullets: ${c.bulParas?`${n(c.bulParas,'bullet was','bullets were')} directly under a heading, so ${c.bulParas===1?'it became a numbered paragraph':'they became numbered paragraphs'}`:''}${c.bulParas&&c.bulItems?'; ':''}${c.bulItems?`${n(c.bulItems,'bullet came','bullets came')} after a lead-in sentence or under another bullet, so ${c.bulItems===1?'it stays a list item':'they stay list items'}`:''}. Change this above if it’s wrong.`,c.bold&&(c.bold===1?'1 bold line was made a heading inside its subsection.':`${c.bold} bold lines were made headings inside their subsections.`),
     s.tracked&&'This file had tracked changes; PACT used the text as if every change were accepted.',c.pics&&'Pictures came in at medium size. Click each one to set its size, add a caption, and check its alt text (what it shows, for screen readers).'].filter(Boolean);
   return`<div class="box"><b>Found:</b> ${found}${left.length?`<p style="margin:6px 0 0"><b>Left out:</b> ${left.join('; ')}.</p>`:''}${check.length?`<p style="margin:6px 0 0"><b>Worth checking:</b></p><ul style="margin:2px 0 0">${check.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<p style="margin:6px 0 0">Approval names and dates are filled in when you first publish, as with any document brought into PACT. Proofread before publishing.</p></div>`}
 // RM-18.4: the outline the import will create, with the first words of each paragraph, so the
 // choices can be checked and changed before the draft exists.
-function docxOutline(r){const firstWords=t=>{const p=t.replace(/\*\*|__|\*|\[img:[^\]]*\]/g,'').replace(/\s+/g,' ').trim();return p.length>70?p.slice(0,70).replace(/\s\S*$/,'')+'…':p};
+function docxOutline(r){const firstWords=t=>{const p=t.replace(/\[tbl:[^\]]*\]/g,' [Table] ').replace(/\*\*|__|\*|\[img:[^\]]*\]/g,'').replace(/\s+/g,' ').trim();return p.length>70?p.slice(0,70).replace(/\s\S*$/,'')+'…':p};
   let si=0,start=r.start||1;
   return`<details class="box dxo" open><summary><b>Outline preview</b></summary><ol class="dxol">${r.content.secs.map(sec=>{const num=sec.pre?'':roman(start+si++);
     return`<li><b>${sec.pre?'Preamble':`Section ${num}`}: ${esc(sec.title)}</b><ol>${sec.subs.map((u,ui)=>{let pn=0;
